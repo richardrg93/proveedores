@@ -197,10 +197,9 @@
       <div class="grp-row-main">
         <div class="grp-row-title">
           <span>${esc(p.proveedor_nombre)}</span>
-          ${rubro ? `<span class="pill neutral">${esc(rubro)}</span>` : ""}
           ${badge}
         </div>
-        <div class="grp-row-meta">${p.fecha_vto ? `Aprox. · ${isoToDmy(p.fecha_vto)}` : "Sin fecha fija"} · Por ${esc(p.operador_nombre || "—")}</div>
+        <div class="grp-row-meta">${rubro ? `${esc(rubro)} · ` : ""}${p.fecha_vto ? isoToDmy(p.fecha_vto) : "Sin fecha fija"} · Por ${esc(p.operador_nombre || "—")}</div>
       </div>
       <div class="grp-row-right">
         <span class="grp-row-amt money">${fmtARS(p.monto)}</span>
@@ -217,9 +216,9 @@
       <div class="kpi mint">
         <div class="kpi-lbl">Plata en caja fuerte</div>
         <div class="kpi-val money">${fmtARS(c.disponible)}</div>
-        <div class="kpi-sub">Ayer ${fmtARS(c.sobranteAyer)} + Hoy ${fmtARS(c.dejadoHoy)} − Pagado ${fmtARS(c.pagadoEfvoHoy)}</div>
+        <div class="kpi-sub">Hoy +${fmtARS(c.dejadoHoy)} · Pagado −${fmtARS(c.pagadoEfvoHoy)}</div>
       </div>
-      <div class="kpi danger">
+      <div class="kpi navy">
         <div class="kpi-lbl">A pagar hoy</div>
         <div class="kpi-val money">${fmtARS(c.paraHoy)}</div>
         <div class="kpi-sub">Incluye vencidos pendientes</div>
