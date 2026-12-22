@@ -1,6 +1,6 @@
 {
-  "name": "Synaux Caja",
-  "short_name": "Synaux Caja",
+  "name": "Synaux Proveedores",
+  "short_name": "Proveedores",
   "start_url": "./index.html",
   "display": "standalone",
   "background_color": "#153B64",
