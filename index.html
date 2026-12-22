@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=11" />
+  <link rel="stylesheet" href="styles.css?v=12" />
 </head>
 <body>
   <div class="sidebar-scrim" id="sidebar-scrim"></div>
@@ -79,6 +79,10 @@
       </header>
 
       <main class="content">
+        <div class="demo-banner" id="demo-banner" hidden>
+          <span>Estás en <strong>modo prueba local</strong> — conectá la nube para guardar en Supabase.</span>
+          <button type="button" class="btn btn-sm btn-primary" id="btn-demo-connect">Conectar nube</button>
+        </div>
         <!-- VISTA 1: HOY Y MAÑANA -->
         <section class="view" id="view-hoy">
           <div class="day-bar">
@@ -104,7 +108,10 @@
                 <h2>Plata dejada hoy</h2>
                 <span class="card-desc">Aportes acumulados para pagos en efectivo</span>
               </div>
-              <button type="button" class="btn btn-sm" id="btn-cerrar-dia">Cerrar día</button>
+              <div style="display:flex;align-items:center;gap:8px">
+                <span class="head-total money" id="tot-aportes"></span>
+                <button type="button" class="btn btn-sm" id="btn-cerrar-dia">Cerrar día</button>
+              </div>
             </div>
             <div id="hoy-aportes"></div>
           </div>
@@ -116,6 +123,7 @@
                 <h2>Para pagar hoy (y vencidos)</h2>
                 <span class="card-desc">Pagos pendientes del día</span>
               </div>
+              <span class="head-total money" id="tot-hoy-agenda"></span>
             </div>
             <div id="hoy-agenda"></div>
           </div>
@@ -128,6 +136,7 @@
                   <h2>Vienen mañana / próximos</h2>
                   <span class="card-desc">Monto aproximado para saber cuánta plata dejar</span>
                 </div>
+                <span class="head-total money" id="tot-manana-agenda"></span>
               </div>
               <div id="manana-agenda"></div>
             </div>
@@ -138,6 +147,7 @@
                   <h2>Pendientes sin fecha</h2>
                   <span class="card-desc">Pagos sin vencimiento definido</span>
                 </div>
+                <span class="head-total money" id="tot-indef-agenda"></span>
               </div>
               <div id="indef-agenda"></div>
             </div>
@@ -223,7 +233,7 @@
 
       <footer class="app-footer">
         <span><strong>Synaux Proveedores</strong> · Caja y pagos diarios</span>
-        <span>v11 · Efectivo y Transferencias</span>
+        <span>v12 · Efectivo y Transferencias</span>
       </footer>
     </div>
   </div>
@@ -313,16 +323,23 @@
       </div>
       <p id="res-sub" style="margin:0 0 12px;font-size:13px;color:var(--muted)"></p>
       <form id="form-resolver" class="form-grid" novalidate>
-        <label class="full">
-          <span>¿Qué pasó?</span>
-          <select id="res-accion" class="input">
-            <option value="pagado_efvo">Pagado en efectivo (descuenta de caja)</option>
-            <option value="transferencia_pend">Transferencia pendiente</option>
-            <option value="posponer_manana">Posponer para mañana</option>
-            <option value="posponer_indef">Dejar indefinido (sin fecha)</option>
-            <option value="posponer_fecha">Posponer para otra fecha</option>
-          </select>
-        </label>
+        <input type="hidden" id="res-accion" value="pagado_efvo" />
+        <div class="full res-choice-grid" id="res-choice-grid">
+          <button type="button" class="res-choice active" data-res-act="pagado_efvo">
+            <span>💵</span><strong>Efectivo</strong>
+          </button>
+          <button type="button" class="res-choice" data-res-act="transferencia_pend">
+            <span>🏦</span><strong>Transferencia</strong>
+          </button>
+          <button type="button" class="res-choice" data-res-act="posponer_manana">
+            <span>📅</span><strong>Posponer</strong>
+          </button>
+        </div>
+        <div class="full res-sub-grid" id="res-posp-opts" hidden>
+          <button type="button" class="btn btn-sm btn-primary" data-posp-opt="posponer_manana">Mañana</button>
+          <button type="button" class="btn btn-sm" data-posp-opt="posponer_indef">Indefinido</button>
+          <button type="button" class="btn btn-sm" data-posp-opt="posponer_fecha">Otra fecha</button>
+        </div>
         <label class="full" id="res-monto-wrap">
           <span>Monto exacto (ARS)</span>
           <input type="number" id="res-monto" class="input" step="0.01" min="0.01" required />
@@ -434,6 +451,21 @@
     </div>
   </div>
 
+  <!-- MODAL: Vista previa antes de cerrar el día -->
+  <div class="modal-backdrop modal-center" id="modal-cierre" hidden>
+    <div class="modal" style="max-width:400px">
+      <div class="modal-head">
+        <h3 id="cierre-title">Cerrar día</h3>
+        <button class="btn-icon" data-close="modal-cierre">✕</button>
+      </div>
+      <div id="cierre-summary" class="cierre-box"></div>
+      <div class="modal-actions full">
+        <button type="button" class="btn" data-close="modal-cierre">Cancelar</button>
+        <button type="button" class="btn btn-primary" id="btn-confirm-cierre">Confirmar cierre</button>
+      </div>
+    </div>
+  </div>
+
   <!-- MODAL: Confirmación antes de eliminar -->
   <div class="modal-backdrop modal-center" id="modal-confirm" hidden>
     <div class="modal" style="max-width:380px">
@@ -454,6 +486,6 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.8/dist/umd/supabase.min.js"></script>
   <script src="supabase-config.js?v=3"></script>
   <script src="datepicker.js?v=3"></script>
-  <script src="app.js?v=11"></script>
+  <script src="app.js?v=12"></script>
 </body>
 </html>

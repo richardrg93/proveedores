@@ -142,6 +142,8 @@
     document.getElementById("side-op-label").textContent = `Operador: ${currentOp}`;
     document.getElementById("nav-badge-prov").textContent = state.proveedores.length;
     document.getElementById("nav-badge-tr").textContent = state.pendientes.filter((p) => p.estado === "reservado").length;
+    const demoBanner = document.getElementById("demo-banner");
+    if (demoBanner) demoBanner.hidden = Boolean(sbUser);
   };
 
   const loadFromCloud = async () => {
@@ -297,6 +299,20 @@
             </div>
           </div>`).join("")}</div>`
       : `<div class="empty-state">${isToday ? "Todavía no dejaste plata hoy. Tocá <strong>+ Dejar plata en caja</strong> para ir sumando de a poco." : `No se dejó plata el ${isoToDmy(c.today)}.`}</div>`;
+
+    // Totales en cabeceras del Dashboard
+    const hoyListTot = state.pendientes.filter((p) => p.estado === "pendiente" && p.fecha_vto && p.fecha_vto <= c.today);
+    const mananaListTot = state.pendientes.filter((p) => p.estado === "pendiente" && p.fecha_vto && p.fecha_vto > c.today);
+    const indefListTot = state.pendientes.filter((p) => p.estado === "pendiente" && !p.fecha_vto);
+    const sumOf = (arr) => arr.reduce((s, x) => s + Number(x.monto || 0), 0);
+    const setTot = (id, arr) => {
+      const el = document.getElementById(id);
+      if (el) el.textContent = `${arr.length} · ${fmtARS(sumOf(arr))}`;
+    };
+    setTot("tot-aportes", c.aportesHoy);
+    setTot("tot-hoy-agenda", hoyListTot);
+    setTot("tot-manana-agenda", mananaListTot);
+    setTot("tot-indef-agenda", indefListTot);
 
     // Hoy y vencidos
     const hoyList = state.pendientes.filter((p) => p.estado === "pendiente" && p.fecha_vto && p.fecha_vto <= c.today);
@@ -645,10 +661,36 @@
   };
   const syncResolver = () => {
     const act = document.getElementById("res-accion").value;
-    document.getElementById("res-monto-wrap").hidden = act.startsWith("posponer");
+    const isPosp = act.startsWith("posponer");
+    document.getElementById("res-monto-wrap").hidden = isPosp;
     document.getElementById("res-fecha-wrap").hidden = act !== "posponer_fecha";
+    const pospOpts = document.getElementById("res-posp-opts");
+    if (pospOpts) {
+      pospOpts.hidden = !isPosp;
+      pospOpts.querySelectorAll("[data-posp-opt]").forEach((b) => {
+        b.classList.toggle("btn-primary", b.dataset.pospOpt === act);
+      });
+    }
+    document.querySelectorAll("#res-choice-grid [data-res-act]").forEach((b) => {
+      const target = b.dataset.resAct;
+      const isActive = isPosp ? target === "posponer_manana" : target === act;
+      b.classList.toggle("active", isActive);
+    });
   };
-  document.getElementById("res-accion").addEventListener("change", syncResolver);
+  document.querySelectorAll("#res-choice-grid [data-res-act]").forEach((b) => {
+    b.addEventListener("click", () => {
+      document.getElementById("res-accion").value = b.dataset.resAct;
+      syncResolver();
+    });
+  });
+  document.querySelectorAll("#res-posp-opts [data-posp-opt]").forEach((b) => {
+    b.addEventListener("click", () => {
+      document.getElementById("res-accion").value = b.dataset.pospOpt;
+      syncResolver();
+    });
+  });
+  const btnDemoConn = document.getElementById("btn-demo-connect");
+  if (btnDemoConn) btnDemoConn.addEventListener("click", () => document.getElementById("btn-auth-modal").click());
 
   document.addEventListener("click", async (e) => {
     const navBtn = e.target.closest("[data-view]");
@@ -1076,32 +1118,49 @@
     });
   });
 
-  // Cerrar día (guarda sobrante en efectivo)
-  const cerrarDia = async () => {
+  // Cerrar día con vista previa antes de confirmar
+  const openCierrePreview = () => {
     const c = calcCaja();
-    const cierre = {
-      id: `c${Date.now()}`,
-      fecha: c.today,
-      saldo_inicial_efvo: c.sobranteAyer,
-      retiros_efvo: c.dejadoHoy,
-      pagos_efvo: c.pagadoEfvoHoy,
-      pagos_bip: 0,
-      sobrante_efvo: c.disponible,
-      sobrante_bip: 0,
-      operador_nombre: currentOp,
-    };
-    const idx = state.cierres.findIndex((x) => x.fecha === c.today);
-    if (idx >= 0) state.cierres[idx] = cierre;
-    else state.cierres.unshift(cierre);
-    if (sbClient && sbUser) {
-      await sbClient.from("cierres_diarios").upsert({ user_id: sbUser.id, ...cierre, id: undefined }, { onConflict: "user_id,fecha" });
-    }
-    saveLocal();
-    renderAll();
-    toast(`Día cerrado · Sobrante p/ mañana: ${fmtARS(c.disponible)}`);
+    document.getElementById("cierre-title").textContent = `Cerrar día · ${isoToDmy(c.today)}`;
+    document.getElementById("cierre-summary").innerHTML = `
+      <div class="cierre-row"><span>Sobrante de ayer</span><strong class="money">${fmtARS(c.sobranteAyer)}</strong></div>
+      <div class="cierre-row"><span>Dejado en caja</span><strong class="money pos">+${fmtARS(c.dejadoHoy)}</strong></div>
+      <div class="cierre-row"><span>Pagado en efectivo</span><strong class="money neg">-${fmtARS(c.pagadoEfvoHoy)}</strong></div>
+      <div class="cierre-row total"><span>Sobrante p/ mañana</span><span class="money">${fmtARS(c.disponible)}</span></div>
+    `;
+    document.getElementById("modal-cierre").hidden = false;
   };
-  document.getElementById("btn-cerrar-dia").addEventListener("click", cerrarDia);
-  document.getElementById("btn-cerrar-dia-2").addEventListener("click", cerrarDia);
+  const cerrarDia = async () => {
+    const btn = document.getElementById("btn-confirm-cierre");
+    await runLocked("cerrar-dia", btn, "Cerrando…", async () => {
+      const c = calcCaja();
+      const cierre = {
+        id: `c${Date.now()}`,
+        fecha: c.today,
+        saldo_inicial_efvo: c.sobranteAyer,
+        retiros_efvo: c.dejadoHoy,
+        pagos_efvo: c.pagadoEfvoHoy,
+        pagos_bip: 0,
+        sobrante_efvo: c.disponible,
+        sobrante_bip: 0,
+        operador_nombre: currentOp,
+      };
+      if (sbClient && sbUser) {
+        const { error } = await sbClient.from("cierres_diarios").upsert({ user_id: sbUser.id, ...cierre, id: undefined }, { onConflict: "user_id,fecha" });
+        if (error) { toast(`Error al cerrar día: ${error.message}`); return; }
+      }
+      const idx = state.cierres.findIndex((x) => x.fecha === c.today);
+      if (idx >= 0) state.cierres[idx] = cierre;
+      else state.cierres.unshift(cierre);
+      saveLocal();
+      document.getElementById("modal-cierre").hidden = true;
+      renderAll();
+      toast(`Día cerrado · Sobrante p/ mañana: ${fmtARS(c.disponible)}`);
+    });
+  };
+  document.getElementById("btn-cerrar-dia").addEventListener("click", openCierrePreview);
+  document.getElementById("btn-cerrar-dia-2").addEventListener("click", openCierrePreview);
+  document.getElementById("btn-confirm-cierre").addEventListener("click", cerrarDia);
 
   // Operator PIN switcher
   let pickedOpName = currentOp;
