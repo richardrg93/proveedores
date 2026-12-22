@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=4" />
+  <link rel="stylesheet" href="styles.css?v=5" />
 </head>
 <body>
   <div class="sidebar-scrim" id="sidebar-scrim"></div>
@@ -89,8 +89,8 @@
           <div class="card">
             <div class="card-head">
               <div>
-                <h2>Plata que se fue dejando hoy</h2>
-                <span class="card-desc">Anotá de a poco cada monto (ej: $200.000, después $300.000)</span>
+                <h2>Plata dejada hoy</h2>
+                <span class="card-desc">Aportes acumulados para pagos en efectivo</span>
               </div>
               <button type="button" class="btn btn-sm" id="btn-cerrar-dia">Cerrar día</button>
             </div>
@@ -102,7 +102,7 @@
             <div class="card-head">
               <div>
                 <h2>Para pagar hoy (y vencidos)</h2>
-                <span class="card-desc">Cuando llega: poné Pagado (efvo), Transferencia (pendiente p/ la dueña) o Posponer</span>
+                <span class="card-desc">Pagos pendientes del día</span>
               </div>
             </div>
             <div id="hoy-agenda"></div>
@@ -137,8 +137,8 @@
           <div class="card">
             <div class="card-head">
               <div>
-                <h2>Transferencias (para la dueña)</h2>
-                <span class="card-desc">No restan del efectivo. Cuando ya se transfirió, tocá <strong>Marcar pagada</strong>.</span>
+                <h2>Transferencias pendientes</h2>
+                <span class="card-desc">No restan del efectivo. Marcá <strong>Pagada</strong> cuando se acredite.</span>
               </div>
             </div>
             <div class="summary-strip" id="tr-summary"></div>
@@ -211,7 +211,7 @@
 
       <footer class="app-footer">
         <span><strong>Synaux Proveedores</strong> · Caja y pagos diarios</span>
-        <span>v4 · Efectivo y Transferencias</span>
+        <span>v5 · Efectivo y Transferencias</span>
       </footer>
     </div>
   </div>
@@ -235,11 +235,11 @@
       <form id="form-dejar" class="form-grid" novalidate>
         <label class="full">
           <span>Monto que dejás ahora (ARS)</span>
-          <input type="number" id="dej-monto" class="input" step="0.01" min="0.01" placeholder="Ej: 200000" required />
+          <input type="number" id="dej-monto" class="input" step="0.01" min="0.01" placeholder="0.00" required />
         </label>
         <label class="full">
           <span>Nota (opcional)</span>
-          <input type="text" id="dej-nota" class="input" placeholder="Ej: Primera tanda, cierre turno..." />
+          <input type="text" id="dej-nota" class="input" placeholder="Detalle opcional" />
         </label>
         <div class="modal-actions full">
           <button type="button" class="btn" data-close="modal-dejar">Cancelar</button>
@@ -305,7 +305,7 @@
           <span>¿Qué pasó?</span>
           <select id="res-accion" class="input">
             <option value="pagado_efvo">Pagado en efectivo (descuenta de caja)</option>
-            <option value="transferencia_pend">Transferencia — pendiente (lo hace la dueña)</option>
+            <option value="transferencia_pend">Transferencia pendiente</option>
             <option value="posponer_manana">Posponer para mañana</option>
             <option value="posponer_indef">Dejar indefinido (sin fecha)</option>
             <option value="posponer_fecha">Posponer para otra fecha</option>
@@ -442,6 +442,6 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.8/dist/umd/supabase.min.js"></script>
   <script src="supabase-config.js?v=3"></script>
   <script src="datepicker.js?v=3"></script>
-  <script src="app.js?v=4"></script>
+  <script src="app.js?v=5"></script>
 </body>
 </html>

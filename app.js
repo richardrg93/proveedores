@@ -61,13 +61,13 @@
       pendientes: [
         { id: "pd1", proveedor_id: "p1", proveedor_nombre: "Distribuidora Norte", concepto: "Pedido bebidas", monto: 220000, fecha_vto: today, estado: "pendiente", pagado_medio: null, operador_nombre: "Richard" },
         { id: "pd2", proveedor_id: "p2", proveedor_nombre: "Lácteos La Plata", concepto: "Pedido lácteos", monto: 180000, fecha_vto: tomorrow, estado: "pendiente", pagado_medio: null, operador_nombre: "Ana" },
-        { id: "pd3", proveedor_id: "p4", proveedor_nombre: "Almacén Mayorista", concepto: "Aprox. secos", monto: 250000, fecha_vto: tomorrow, estado: "pendiente", pagado_medio: null, operador_nombre: "Richard" },
-        { id: "pd4", proveedor_id: "p3", proveedor_nombre: "Panadería Central", concepto: "Dejó boleta", monto: 45000, fecha_vto: "", estado: "pendiente", pagado_medio: null, operador_nombre: "Ana" },
-        { id: "pd5", proveedor_id: "p1", proveedor_nombre: "Distribuidora Norte", concepto: "Factura exacta (transf.)", monto: 98500, fecha_vto: today, estado: "reservado", pagado_medio: "bip", operador_nombre: "Richard" },
+        { id: "pd3", proveedor_id: "p4", proveedor_nombre: "Almacén Mayorista", concepto: "Pedido secos", monto: 250000, fecha_vto: tomorrow, estado: "pendiente", pagado_medio: null, operador_nombre: "Richard" },
+        { id: "pd4", proveedor_id: "p3", proveedor_nombre: "Panadería Central", concepto: "Pendiente sin fecha", monto: 45000, fecha_vto: "", estado: "pendiente", pagado_medio: null, operador_nombre: "Ana" },
+        { id: "pd5", proveedor_id: "p1", proveedor_nombre: "Distribuidora Norte", concepto: "Transferencia", monto: 98500, fecha_vto: today, estado: "reservado", pagado_medio: "bip", operador_nombre: "Richard" },
       ],
       movimientos: [
-        { id: "m1", fecha: today, tipo: "retiro", medio: "efectivo", monto: 200000, proveedor_nombre: "", concepto: "Primera tanda de caja", operador_nombre: "Richard", created_at: `${today}T10:15:00` },
-        { id: "m2", fecha: today, tipo: "retiro", medio: "efectivo", monto: 300000, proveedor_nombre: "", concepto: "Segunda tanda de caja", operador_nombre: "Ana", created_at: `${today}T14:40:00` },
+        { id: "m1", fecha: today, tipo: "retiro", medio: "efectivo", monto: 200000, proveedor_nombre: "", concepto: "Aporte de caja", operador_nombre: "Richard", created_at: `${today}T10:15:00` },
+        { id: "m2", fecha: today, tipo: "retiro", medio: "efectivo", monto: 300000, proveedor_nombre: "", concepto: "Aporte de caja", operador_nombre: "Ana", created_at: `${today}T14:40:00` },
       ],
       cierres: [
         { id: "c1", fecha: yesterday, saldo_inicial_efvo: 0, retiros_efvo: 400000, pagos_efvo: 320000, pagos_bip: 0, sobrante_efvo: 80000, sobrante_bip: 0, operador_nombre: "Richard" },
@@ -228,7 +228,7 @@
       <div class="kpi">
         <div class="kpi-lbl">Transf. pendientes</div>
         <div class="kpi-val money">${fmtARS(c.transfPend)}</div>
-        <div class="kpi-sub">Para que pague la dueña</div>
+        <div class="kpi-sub">Pendientes de confirmar</div>
       </div>
     `;
 
@@ -274,7 +274,7 @@
     const hechas = state.movimientos.filter((m) => m.tipo === "transferencia").sort((a, b) => b.fecha.localeCompare(a.fecha));
     const sumPend = pend.reduce((s, p) => s + Number(p.monto || 0), 0);
     document.getElementById("tr-summary").innerHTML = `
-      <span>Pendientes para la dueña: <strong>${pend.length}</strong></span>
+      <span>Pendientes: <strong>${pend.length}</strong></span>
       <span>Total pendiente: <strong class="money neg">${fmtARS(sumPend)}</strong></span>
     `;
     let html = "";
@@ -284,7 +284,7 @@
         <div class="grp-rows">${pend.map((p) => `
           <div class="grp-row">
             <div class="grp-row-main">
-              <div class="grp-row-title"><span>${esc(p.proveedor_nombre)}</span><span class="pill warn">Pendiente dueña</span></div>
+              <div class="grp-row-title"><span>${esc(p.proveedor_nombre)}</span><span class="pill warn">Pendiente</span></div>
               <div class="grp-row-meta">Monto exacto · Cargado por ${esc(p.operador_nombre || "—")}</div>
             </div>
             <div class="grp-row-right">
@@ -515,7 +515,7 @@
   // Navigation
   const TITLES = {
     hoy: ["Hoy y Mañana", "Cuánto se dejó, qué se pagó y qué viene mañana"],
-    transferencias: ["Transferencias", "Pendientes para que pague la dueña"],
+    transferencias: ["Transferencias", "Transferencias pendientes y realizadas"],
     proveedores: ["Proveedores", "Solo nombre y rubro"],
     historial: ["Historial", "Todos los movimientos por fecha"],
     cierres: ["Sobrantes y cierres", "Lo que sobra pasa al día siguiente"],
@@ -608,7 +608,7 @@
         proveedor_id: p.proveedor_id,
         proveedor_nombre: p.proveedor_nombre,
         pendiente_id: p.id,
-        concepto: "Transferencia pagada (dueña)",
+        concepto: "Transferencia pagada",
         operador_nombre: currentOp,
         created_at: new Date().toISOString(),
       };
