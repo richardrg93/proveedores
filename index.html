@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=1" />
+  <link rel="stylesheet" href="styles.css?v=2" />
 </head>
 <body>
   <div class="sidebar-scrim" id="sidebar-scrim"></div>
@@ -21,27 +21,27 @@
         <img src="icon.svg" alt="Synaux Proveedores" class="brand-logo" />
         <div>
           <div class="brand-name">Synaux Proveedores</div>
-          <div class="brand-sub">Caja diaria · ARS</div>
+          <div class="brand-sub">Caja y pagos · ARS</div>
         </div>
       </div>
 
       <nav class="nav" id="sidebar-nav">
         <button class="nav-item active" data-view="hoy">
-          <span class="nav-left"><svg class="ico-sm" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg><span>Caja de hoy</span></span>
+          <span class="nav-left"><svg class="ico-sm" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg><span>Hoy y Mañana</span></span>
+        </button>
+        <button class="nav-item" data-view="transferencias">
+          <span class="nav-left"><svg class="ico-sm" viewBox="0 0 24 24"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg><span>Transferencias</span></span>
+          <span class="nav-badge warn" id="nav-badge-tr">0</span>
         </button>
         <button class="nav-item" data-view="proveedores">
           <span class="nav-left"><svg class="ico-sm" viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg><span>Proveedores</span></span>
           <span class="nav-badge" id="nav-badge-prov">0</span>
         </button>
-        <button class="nav-item" data-view="pendientes">
-          <span class="nav-left"><svg class="ico-sm" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg><span>Para pagar</span></span>
-          <span class="nav-badge warn" id="nav-badge-pend">0</span>
-        </button>
         <button class="nav-item" data-view="historial">
-          <span class="nav-left"><svg class="ico-sm" viewBox="0 0 24 24"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg><span>Historial</span></span>
+          <span class="nav-left"><svg class="ico-sm" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg><span>Historial</span></span>
         </button>
         <button class="nav-item" data-view="cierres">
-          <span class="nav-left"><svg class="ico-sm" viewBox="0 0 24 24"><path d="M12 20V10"/><path d="M18 20V4"/><path d="M6 20v-4"/></svg><span>Cierres</span></span>
+          <span class="nav-left"><svg class="ico-sm" viewBox="0 0 24 24"><path d="M12 20V10"/><path d="M18 20V4"/><path d="M6 20v-4"/></svg><span>Sobrantes</span></span>
         </button>
         <button class="nav-item" data-view="config">
           <span class="nav-left"><svg class="ico-sm" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg><span>Operadores</span></span>
@@ -65,8 +65,8 @@
             <svg class="ico-sm" viewBox="0 0 24 24"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
           </button>
           <div>
-            <h1 class="topbar-title" id="topbar-title">Caja de hoy</h1>
-            <div class="topbar-sub" id="topbar-sub">Solo retiros para proveedores · Efectivo y BIP</div>
+            <h1 class="topbar-title" id="topbar-title">Hoy y Mañana</h1>
+            <div class="topbar-sub" id="topbar-sub">Cuanto se dejó, qué se pagó y qué viene mañana</div>
           </div>
         </div>
         <div class="topbar-right">
@@ -76,87 +76,90 @@
       </header>
 
       <main class="content">
-        <!-- VISTA 1: CAJA DE HOY -->
+        <!-- VISTA 1: HOY Y MAÑANA -->
         <section class="view" id="view-hoy">
           <div class="kpi-grid" id="hoy-kpis"></div>
 
-          <div class="quick-actions">
-            <button type="button" class="qa-btn primary" data-open-mov="retiro">+ Retiro p/ proveedores</button>
-            <button type="button" class="qa-btn" data-open-mov="pago">+ Pago a proveedor</button>
-            <button type="button" class="qa-btn" data-open-mov="transferencia">+ Transferencia BIP</button>
-            <button type="button" class="qa-btn" data-open-mov="reserva">+ Dejar para pagar</button>
+          <div class="quick-actions-2">
+            <button type="button" class="qa-btn primary" id="btn-dejar-plata">+ Dejar plata en caja</button>
+            <button type="button" class="qa-btn" id="btn-agendar-prov">+ Anotar proveedor</button>
           </div>
 
+          <!-- Bloque: Aportes dejados hoy -->
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <h2>Plata que se fue dejando hoy</h2>
+                <span class="card-desc">Anotá de a poco cada monto (ej: $200.000, después $300.000)</span>
+              </div>
+              <button type="button" class="btn btn-sm" id="btn-cerrar-dia">Cerrar día</button>
+            </div>
+            <div id="hoy-aportes"></div>
+          </div>
+
+          <!-- Bloque: Proveedores de hoy / vencidos -->
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <h2>Para pagar hoy (y vencidos)</h2>
+                <span class="card-desc">Cuando llega: poné Pagado (efvo), Transferencia (pendiente p/ la dueña) o Posponer</span>
+              </div>
+            </div>
+            <div id="hoy-agenda"></div>
+          </div>
+
+          <!-- Bloque: Mañana + Próximos + Indefinidos -->
           <div class="grid-2">
             <div class="card">
               <div class="card-head">
                 <div>
-                  <h2>Desglose por medio</h2>
-                  <span class="card-desc">Separado entre efectivo físico y Banco Provincia (BIP)</span>
+                  <h2>Vienen mañana / próximos</h2>
+                  <span class="card-desc">Monto aproximado para saber cuánta plata dejar</span>
                 </div>
-                <button type="button" class="btn btn-sm" id="btn-cerrar-dia">Cerrar día</button>
               </div>
-              <div class="split-bar" id="hoy-medios"></div>
+              <div id="manana-agenda"></div>
             </div>
 
             <div class="card">
               <div class="card-head">
                 <div>
-                  <h2>Para pagar hoy / vencidos</h2>
-                  <span class="card-desc">Facturas con fecha de hoy o atrasadas</span>
+                  <h2>Pendientes sin fecha (indefinido)</h2>
+                  <span class="card-desc">Dejaron boleta o pasan otro día a cobrar</span>
                 </div>
-                <button type="button" class="btn btn-sm" data-go-view="pendientes">Ver agenda</button>
               </div>
-              <div id="hoy-pendientes"></div>
+              <div id="indef-agenda"></div>
             </div>
-          </div>
-
-          <div class="card">
-            <div class="card-head">
-              <div>
-                <h2>Movimientos de hoy</h2>
-                <span class="card-desc" id="hoy-fecha-lbl"></span>
-              </div>
-              <button type="button" class="btn btn-sm" data-go-view="historial">Ver historial</button>
-            </div>
-            <div id="hoy-movs"></div>
           </div>
         </section>
 
-        <!-- VISTA 2: PROVEEDORES -->
+        <!-- VISTA 2: TRANSFERENCIAS PENDIENTES (DUEÑA) -->
+        <section class="view" id="view-transferencias" hidden>
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <h2>Transferencias (para la dueña)</h2>
+                <span class="card-desc">No restan del efectivo. Cuando ya se transfirió, tocá <strong>Marcar pagada</strong>.</span>
+              </div>
+            </div>
+            <div class="summary-strip" id="tr-summary"></div>
+            <div id="tr-list"></div>
+          </div>
+        </section>
+
+        <!-- VISTA 3: PROVEEDORES (SOLO NOMBRE Y RUBRO) -->
         <section class="view" id="view-proveedores" hidden>
           <div class="card">
             <div class="card-head">
               <div>
                 <h2>Proveedores</h2>
-                <span class="card-desc">Cuenta corriente, alias/CBU y pagos rápidos</span>
+                <span class="card-desc">Solo nombre y rubro para clasificar</span>
               </div>
               <button type="button" class="btn btn-primary btn-sm" id="btn-new-prov">+ Nuevo proveedor</button>
             </div>
             <div class="filters-bar">
-              <input type="search" id="prov-search" class="input" placeholder="Buscar proveedor, rubro o alias..." />
+              <input type="search" id="prov-search" class="input" placeholder="Buscar por nombre o rubro..." />
             </div>
             <div id="prov-list"></div>
-          </div>
-        </section>
-
-        <!-- VISTA 3: PARA PAGAR (AGENDA) -->
-        <section class="view" id="view-pendientes" hidden>
-          <div class="card">
-            <div class="card-head">
-              <div>
-                <h2>Para pagar (Agenda y a cuenta)</h2>
-                <span class="card-desc">Con fecha fija o sin fecha (cuenta corriente)</span>
-              </div>
-              <button type="button" class="btn btn-primary btn-sm" id="btn-new-pend">+ Cargar factura / a cuenta</button>
-            </div>
-            <div style="display:flex;justify-content:flex-end;margin-bottom:4px">
-              <div class="view-toggle" id="pend-toggle">
-                <button type="button" class="active" data-pend-mode="estado">Por vencimiento</button>
-                <button type="button" data-pend-mode="proveedor">Por proveedor</button>
-              </div>
-            </div>
-            <div id="pend-list"></div>
           </div>
         </section>
 
@@ -164,20 +167,12 @@
         <section class="view" id="view-historial" hidden>
           <div class="card">
             <div class="filters-bar">
-              <input type="search" id="hist-search" class="input" placeholder="Buscar proveedor, concepto u operador..." />
+              <input type="search" id="hist-search" class="input" placeholder="Buscar proveedor u operador..." />
               <select id="hist-filter-tipo" class="input">
-                <option value="">Todos los tipos</option>
-                <option value="retiro">Retiro de caja</option>
-                <option value="ingreso_bip">Ingreso BIP</option>
-                <option value="pago">Pago a proveedor</option>
-                <option value="transferencia">Transferencia BIP</option>
-                <option value="reserva">Dejado para pagar</option>
-                <option value="liberar_reserva">Reserva liberada</option>
-              </select>
-              <select id="hist-filter-medio" class="input">
-                <option value="">Todos los medios</option>
-                <option value="efectivo">Efectivo</option>
-                <option value="bip">Transferencia (BIP)</option>
+                <option value="">Todos</option>
+                <option value="retiro">Plata dejada</option>
+                <option value="pago">Pagado (efectivo)</option>
+                <option value="transferencia">Transferencia</option>
               </select>
             </div>
             <div class="summary-strip" id="hist-summary"></div>
@@ -185,13 +180,13 @@
           </div>
         </section>
 
-        <!-- VISTA 5: CIERRES DIARIOS -->
+        <!-- VISTA 5: SOBRANTES / CIERRES -->
         <section class="view" id="view-cierres" hidden>
           <div class="card">
             <div class="card-head">
               <div>
-                <h2>Cierres diarios y sobrantes</h2>
-                <span class="card-desc">El sobrante de cada cierre se arrastra como saldo inicial del día siguiente</span>
+                <h2>Sobrantes y cierres diarios</h2>
+                <span class="card-desc">Lo que sobra en efectivo pasa automáticamente al día siguiente</span>
               </div>
               <button type="button" class="btn btn-primary btn-sm" id="btn-cerrar-dia-2">Cerrar día de hoy</button>
             </div>
@@ -205,7 +200,7 @@
             <div class="card-head">
               <div>
                 <h2>Operadores (compu compartida)</h2>
-                <span class="card-desc">Cada persona ingresa con su nombre y PIN de 4 dígitos para dejar registro de sus movimientos</span>
+                <span class="card-desc">Cada persona ingresa con su nombre y PIN de 4 dígitos</span>
               </div>
               <button type="button" class="btn btn-primary btn-sm" id="btn-new-op">+ Agregar operador</button>
             </div>
@@ -215,8 +210,8 @@
       </main>
 
       <footer class="app-footer">
-        <span><strong>Synaux Proveedores</strong> · Control de pagos y sobrantes</span>
-        <span>v1 · Efectivo y Banco Provincia (BIP)</span>
+        <span><strong>Synaux Proveedores</strong> · Caja y pagos diarios</span>
+        <span>v2 · Efectivo y Transferencias</span>
       </footer>
     </div>
   </div>
@@ -224,68 +219,111 @@
   <!-- Bottom nav mobile -->
   <nav class="bottom-nav" id="bottom-nav">
     <button class="bn-item active" data-view="hoy"><svg class="ico-sm" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg><span>Hoy</span></button>
+    <button class="bn-item" data-view="transferencias"><svg class="ico-sm" viewBox="0 0 24 24"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/></svg><span>Transf.</span></button>
     <button class="bn-item" data-view="proveedores"><svg class="ico-sm" viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg><span>Provs</span></button>
-    <button class="bn-item" data-view="pendientes"><svg class="ico-sm" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg><span>Pagar</span></button>
-    <button class="bn-item" data-view="historial"><svg class="ico-sm" viewBox="0 0 24 24"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/></svg><span>Hist.</span></button>
+    <button class="bn-item" data-view="historial"><svg class="ico-sm" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/></svg><span>Hist.</span></button>
     <button class="bn-item" data-view="cierres"><svg class="ico-sm" viewBox="0 0 24 24"><path d="M12 20V10"/><path d="M18 20V4"/><path d="M6 20v-4"/></svg><span>Cierres</span></button>
   </nav>
 
-  <!-- DRAWER: Registrar movimiento de caja -->
-  <div class="modal-backdrop" id="modal-mov" hidden>
-    <div class="modal">
+  <!-- MODAL RÁPIDO: Dejar plata en caja (de a poco) -->
+  <div class="modal-backdrop modal-center" id="modal-dejar" hidden>
+    <div class="modal" style="max-width:390px">
       <div class="modal-head">
-        <h3 id="mov-modal-title">Registrar movimiento</h3>
-        <button class="btn-icon" data-close="modal-mov">✕</button>
+        <h3>Dejar plata para pagar</h3>
+        <button class="btn-icon" data-close="modal-dejar">✕</button>
       </div>
-      <form id="form-mov" class="form-grid" novalidate>
+      <form id="form-dejar" class="form-grid" novalidate>
         <label class="full">
-          <span>Tipo</span>
-          <select id="m-tipo" class="input">
-            <option value="retiro">Retiro de caja (para proveedores)</option>
-            <option value="ingreso_bip">Ingreso a cuenta BIP</option>
-            <option value="pago">Pago a proveedor</option>
-            <option value="transferencia">Transferencia (BIP)</option>
-            <option value="reserva">Dejar plata para pagar (reserva)</option>
-          </select>
-        </label>
-        <label>
-          <span>Fecha</span>
-          <input type="date" id="m-fecha" class="input" required />
-        </label>
-        <label>
-          <span>Medio</span>
-          <select id="m-medio" class="input">
-            <option value="efectivo">Efectivo</option>
-            <option value="bip">Transferencia (BIP)</option>
-          </select>
-        </label>
-        <label class="full" id="m-prov-wrap">
-          <span>Proveedor</span>
-          <select id="m-prov" class="input"></select>
+          <span>Monto que dejás ahora (ARS)</span>
+          <input type="number" id="dej-monto" class="input" step="0.01" min="0.01" placeholder="Ej: 200000" required />
         </label>
         <label class="full">
-          <span>Importe (ARS)</span>
-          <input type="number" id="m-monto" class="input" step="0.01" min="0.01" placeholder="0.00" required />
-        </label>
-        <label class="full">
-          <span>Concepto / detalle</span>
-          <input type="text" id="m-concepto" class="input" placeholder="Ej: Retiro turno mañana, factura #123..." />
-        </label>
-        <label class="full" id="m-comp-wrap">
-          <span>N° comprobante (opcional)</span>
-          <input type="text" id="m-comp" class="input" placeholder="Ej: BIP-004821" />
+          <span>Nota (opcional)</span>
+          <input type="text" id="dej-nota" class="input" placeholder="Ej: Primera tanda, cierre turno..." />
         </label>
         <div class="modal-actions full">
-          <button type="button" class="btn" data-close="modal-mov">Cancelar</button>
+          <button type="button" class="btn" data-close="modal-dejar">Cancelar</button>
+          <button type="submit" class="btn btn-primary">Sumar a la caja</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL RÁPIDO: Anotar proveedor (3 campos!) -->
+  <div class="modal-backdrop modal-center" id="modal-pend" hidden>
+    <div class="modal" style="max-width:420px">
+      <div class="modal-head">
+        <h3>Anotar proveedor</h3>
+        <button class="btn-icon" data-close="modal-pend">✕</button>
+      </div>
+      <form id="form-pend" class="form-grid" novalidate>
+        <label class="full">
+          <span>Proveedor</span>
+          <select id="pd-prov" class="input" required></select>
+        </label>
+        <label>
+          <span>Monto aproximado (ARS)</span>
+          <input type="number" id="pd-monto" class="input" step="0.01" min="0.01" placeholder="0.00" required />
+        </label>
+        <label>
+          <span>¿Cuándo viene?</span>
+          <select id="pd-cuando" class="input">
+            <option value="manana">Mañana</option>
+            <option value="hoy">Hoy</option>
+            <option value="fecha">Elegir fecha</option>
+            <option value="indefinido">Indefinido (sin fecha)</option>
+          </select>
+        </label>
+        <label class="full" id="pd-fecha-wrap" hidden>
+          <span>Fecha</span>
+          <input type="date" id="pd-vto" class="input" />
+        </label>
+        <div class="modal-actions full">
+          <button type="button" class="btn" data-close="modal-pend">Cancelar</button>
           <button type="submit" class="btn btn-primary">Guardar</button>
         </div>
       </form>
     </div>
   </div>
 
-  <!-- DRAWER: Nuevo proveedor -->
-  <div class="modal-backdrop" id="modal-prov" hidden>
-    <div class="modal">
+  <!-- MODAL RÁPIDO: Resolver llegada del proveedor (Pagado efvo / Transferencia pend. / Posponer) -->
+  <div class="modal-backdrop modal-center" id="modal-resolver" hidden>
+    <div class="modal" style="max-width:420px">
+      <div class="modal-head">
+        <h3 id="res-title">Registrar pago</h3>
+        <button class="btn-icon" data-close="modal-resolver">✕</button>
+      </div>
+      <p id="res-sub" style="margin:0 0 12px;font-size:13px;color:var(--muted)"></p>
+      <form id="form-resolver" class="form-grid" novalidate>
+        <label class="full">
+          <span>¿Qué pasó?</span>
+          <select id="res-accion" class="input">
+            <option value="pagado_efvo">Pagado en efectivo (descuenta de caja)</option>
+            <option value="transferencia_pend">Transferencia — pendiente (lo hace la dueña)</option>
+            <option value="posponer_manana">Posponer para mañana</option>
+            <option value="posponer_indef">Dejar indefinido (sin fecha)</option>
+            <option value="posponer_fecha">Posponer para otra fecha</option>
+          </select>
+        </label>
+        <label class="full" id="res-monto-wrap">
+          <span>Monto exacto (ARS)</span>
+          <input type="number" id="res-monto" class="input" step="0.01" min="0.01" required />
+        </label>
+        <label class="full" id="res-fecha-wrap" hidden>
+          <span>Nueva fecha</span>
+          <input type="date" id="res-fecha" class="input" />
+        </label>
+        <div class="modal-actions full">
+          <button type="button" class="btn" data-close="modal-resolver">Cancelar</button>
+          <button type="submit" class="btn btn-primary" id="res-submit">Confirmar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL RÁPIDO: Nuevo proveedor (solo Nombre y Rubro!) -->
+  <div class="modal-backdrop modal-center" id="modal-prov" hidden>
+    <div class="modal" style="max-width:380px">
       <div class="modal-head">
         <h3>Nuevo proveedor</h3>
         <button class="btn-icon" data-close="modal-prov">✕</button>
@@ -295,60 +333,12 @@
           <span>Nombre</span>
           <input type="text" id="p-nombre" class="input" placeholder="Ej: Distribuidora Norte" required />
         </label>
-        <label>
-          <span>Rubro</span>
-          <input type="text" id="p-rubro" class="input" placeholder="Ej: Bebidas, Lácteos" />
-        </label>
-        <label>
-          <span>WhatsApp / Tel.</span>
-          <input type="text" id="p-tel" class="input" placeholder="Ej: 221 555-1234" />
-        </label>
-        <label>
-          <span>Alias</span>
-          <input type="text" id="p-alias" class="input" placeholder="Ej: dist.norte.bip" />
-        </label>
-        <label>
-          <span>Banco</span>
-          <input type="text" id="p-banco" class="input" placeholder="Ej: Banco Provincia" />
-        </label>
         <label class="full">
-          <span>CBU / CVU (opcional)</span>
-          <input type="text" id="p-cbu" class="input" placeholder="22 dígitos" />
+          <span>Rubro</span>
+          <input type="text" id="p-rubro" class="input" placeholder="Ej: Bebidas, Lácteos, Panificados..." />
         </label>
         <div class="modal-actions full">
           <button type="button" class="btn" data-close="modal-prov">Cancelar</button>
-          <button type="submit" class="btn btn-primary">Guardar proveedor</button>
-        </div>
-      </form>
-    </div>
-  </div>
-
-  <!-- DRAWER: Cargar factura / a cuenta -->
-  <div class="modal-backdrop" id="modal-pend" hidden>
-    <div class="modal">
-      <div class="modal-head">
-        <h3>Cargar para pagar</h3>
-        <button class="btn-icon" data-close="modal-pend">✕</button>
-      </div>
-      <form id="form-pend" class="form-grid" novalidate>
-        <label class="full">
-          <span>Proveedor</span>
-          <select id="pd-prov" class="input" required></select>
-        </label>
-        <label class="full">
-          <span>Concepto / factura</span>
-          <input type="text" id="pd-concepto" class="input" placeholder="Ej: Pedido bebidas, remito #44" required />
-        </label>
-        <label>
-          <span>Importe (ARS)</span>
-          <input type="number" id="pd-monto" class="input" step="0.01" min="0.01" placeholder="0.00" required />
-        </label>
-        <label>
-          <span>Fecha de pago (vacío = sin fecha)</span>
-          <input type="date" id="pd-vto" class="input" />
-        </label>
-        <div class="modal-actions full">
-          <button type="button" class="btn" data-close="modal-pend">Cancelar</button>
           <button type="submit" class="btn btn-primary">Guardar</button>
         </div>
       </form>
@@ -394,7 +384,7 @@
         </label>
         <div class="modal-actions full">
           <button type="button" class="btn" data-close="modal-op">Cancelar</button>
-          <button type="submit" class="btn btn-primary">Guardar operador</button>
+          <button type="submit" class="btn btn-primary">Guardar</button>
         </div>
       </form>
     </div>
@@ -429,8 +419,8 @@
   <div class="toast-container" id="toast-container"></div>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.8/dist/umd/supabase.min.js"></script>
-  <script src="supabase-config.js?v=1"></script>
-  <script src="datepicker.js?v=1"></script>
-  <script src="app.js?v=1"></script>
+  <script src="supabase-config.js?v=2"></script>
+  <script src="datepicker.js?v=2"></script>
+  <script src="app.js?v=2"></script>
 </body>
 </html>

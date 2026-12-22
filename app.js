@@ -1,14 +1,17 @@
 (() => {
   "use strict";
 
-  const STORAGE_KEY = "synaux_caja_state_v1";
-  const OP_KEY = "synaux_caja_op_v1";
+  const STORAGE_KEY = "synaux_prov_state_v2";
+  const OP_KEY = "synaux_prov_op_v2";
 
   const pad = (n) => String(n).padStart(2, "0");
-  const todayIso = () => {
+  const dateOffsetIso = (days = 0) => {
     const d = new Date();
+    d.setDate(d.getDate() + days);
     return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
   };
+  const todayIso = () => dateOffsetIso(0);
+  const tomorrowIso = () => dateOffsetIso(1);
   const isoToDmy = (iso) => {
     const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(iso || ""));
     return m ? `${m[3]}/${m[2]}/${m[1]}` : "";
@@ -39,39 +42,35 @@
     setTimeout(() => el.remove(), 3200);
   };
 
-  // Seed data for immediate first look (demo local before connecting Supabase)
+  // Seed data matching the real workflow for immediate preview
   const makeDemoState = () => {
     const today = todayIso();
-    const d = new Date();
-    d.setDate(d.getDate() - 1);
-    const yesterday = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-    const dNext = new Date();
-    dNext.setDate(dNext.getDate() + 3);
-    const in3Days = `${dNext.getFullYear()}-${pad(dNext.getMonth() + 1)}-${pad(dNext.getDate())}`;
-
+    const tomorrow = tomorrowIso();
+    const yesterday = dateOffsetIso(-1);
     return {
       operadores: [
         { id: "op1", nombre: "Richard", pin_hash: simpleHash("1234"), rol: "admin" },
         { id: "op2", nombre: "Ana", pin_hash: simpleHash("0000"), rol: "operador" },
       ],
       proveedores: [
-        { id: "p1", nombre: "Distribuidora Norte", rubro: "Bebidas", alias: "dist.norte.bip", banco: "Banco Provincia", cbu: "", telefono: "221 555-0101" },
-        { id: "p2", nombre: "Lácteos La Plata", rubro: "Lácteos", alias: "lacteos.lp", banco: "Banco Provincia", cbu: "", telefono: "221 555-0244" },
-        { id: "p3", nombre: "Panadería Central", rubro: "Panificados", alias: "pan.central", banco: "Mercado Pago", cbu: "", telefono: "221 555-0399" },
+        { id: "p1", nombre: "Distribuidora Norte", rubro: "Bebidas" },
+        { id: "p2", nombre: "Lácteos La Plata", rubro: "Lácteos" },
+        { id: "p3", nombre: "Panadería Central", rubro: "Panificados" },
+        { id: "p4", nombre: "Almacén Mayorista", rubro: "Secos" },
       ],
       pendientes: [
-        { id: "pd1", proveedor_id: "p1", proveedor_nombre: "Distribuidora Norte", concepto: "Pedido bebidas #1042", monto: 120000, fecha_vto: today, estado: "pendiente", operador_nombre: "Richard" },
-        { id: "pd2", proveedor_id: "p2", proveedor_nombre: "Lácteos La Plata", concepto: "Remito semanal", monto: 85000, fecha_vto: in3Days, estado: "pendiente", operador_nombre: "Ana" },
-        { id: "pd3", proveedor_id: "p3", proveedor_nombre: "Panadería Central", concepto: "A cuenta (pan del mes)", monto: 45000, fecha_vto: "", estado: "pendiente", operador_nombre: "Richard" },
+        { id: "pd1", proveedor_id: "p1", proveedor_nombre: "Distribuidora Norte", concepto: "Pedido bebidas", monto: 220000, fecha_vto: today, estado: "pendiente", pagado_medio: null, operador_nombre: "Richard" },
+        { id: "pd2", proveedor_id: "p2", proveedor_nombre: "Lácteos La Plata", concepto: "Pedido lácteos", monto: 180000, fecha_vto: tomorrow, estado: "pendiente", pagado_medio: null, operador_nombre: "Ana" },
+        { id: "pd3", proveedor_id: "p4", proveedor_nombre: "Almacén Mayorista", concepto: "Aprox. secos", monto: 250000, fecha_vto: tomorrow, estado: "pendiente", pagado_medio: null, operador_nombre: "Richard" },
+        { id: "pd4", proveedor_id: "p3", proveedor_nombre: "Panadería Central", concepto: "Dejó boleta", monto: 45000, fecha_vto: "", estado: "pendiente", pagado_medio: null, operador_nombre: "Ana" },
+        { id: "pd5", proveedor_id: "p1", proveedor_nombre: "Distribuidora Norte", concepto: "Factura exacta (transf.)", monto: 98500, fecha_vto: today, estado: "reservado", pagado_medio: "bip", operador_nombre: "Richard" },
       ],
       movimientos: [
-        { id: "m1", fecha: today, tipo: "retiro", medio: "efectivo", monto: 300000, proveedor_nombre: "", concepto: "Retiro turno mañana (para proveedores)", comprobante: "", operador_nombre: "Richard", created_at: `${today}T09:15:00` },
-        { id: "m2", fecha: today, tipo: "ingreso_bip", medio: "bip", monto: 200000, proveedor_nombre: "", concepto: "Fondo disponible BIP", comprobante: "", operador_nombre: "Richard", created_at: `${today}T09:20:00` },
-        { id: "m3", fecha: today, tipo: "pago", medio: "efectivo", monto: 65000, proveedor_nombre: "Panadería Central", concepto: "Entrega de la mañana", comprobante: "", operador_nombre: "Ana", created_at: `${today}T10:40:00` },
-        { id: "m4", fecha: today, tipo: "reserva", medio: "efectivo", monto: 120000, proveedor_nombre: "Distribuidora Norte", concepto: "Sobre apartado p/ bebidas", comprobante: "", operador_nombre: "Richard", created_at: `${today}T11:10:00` },
+        { id: "m1", fecha: today, tipo: "retiro", medio: "efectivo", monto: 200000, proveedor_nombre: "", concepto: "Primera tanda de caja", operador_nombre: "Richard", created_at: `${today}T10:15:00` },
+        { id: "m2", fecha: today, tipo: "retiro", medio: "efectivo", monto: 300000, proveedor_nombre: "", concepto: "Segunda tanda de caja", operador_nombre: "Ana", created_at: `${today}T14:40:00` },
       ],
       cierres: [
-        { id: "c1", fecha: yesterday, saldo_inicial_efvo: 0, saldo_inicial_bip: 0, retiros_efvo: 250000, ingresos_bip: 100000, pagos_efvo: 190000, pagos_bip: 40000, reservado_efvo: 0, sobrante_efvo: 60000, sobrante_bip: 60000, operador_nombre: "Richard", nota: "Cierre ejemplo" },
+        { id: "c1", fecha: yesterday, saldo_inicial_efvo: 0, retiros_efvo: 400000, pagos_efvo: 320000, pagos_bip: 0, sobrante_efvo: 80000, sobrante_bip: 0, operador_nombre: "Richard" },
       ],
     };
   };
@@ -85,8 +84,6 @@
   })();
 
   let currentOp = localStorage.getItem(OP_KEY) || (state.operadores[0]?.nombre || "Richard");
-  let activeView = "hoy";
-  let pendMode = "estado";
   let sbClient = null;
   let sbUser = null;
 
@@ -95,12 +92,11 @@
     localStorage.setItem(OP_KEY, currentOp);
   };
 
-  // Init Supabase client
   if (window.supabase && window.SYNAUX_CAJA_CONFIG) {
     sbClient = window.supabase.createClient(window.SYNAUX_CAJA_CONFIG.url, window.SYNAUX_CAJA_CONFIG.publishableKey);
   }
 
-  const updateSyncBadge = () => {
+  const updateBadges = () => {
     const pill = document.getElementById("sync-status-pill");
     const authLbl = document.getElementById("top-auth-lbl");
     if (sbUser) {
@@ -112,9 +108,10 @@
     }
     document.getElementById("top-op-name").textContent = currentOp;
     document.getElementById("side-op-label").textContent = `Operador: ${currentOp}`;
+    document.getElementById("nav-badge-prov").textContent = state.proveedores.length;
+    document.getElementById("nav-badge-tr").textContent = state.pendientes.filter((p) => p.estado === "reservado").length;
   };
 
-  // Pull from Supabase when signed in
   const loadFromCloud = async () => {
     if (!sbClient || !sbUser) return;
     const [ops, provs, pends, movs, cierres] = await Promise.all([
@@ -129,9 +126,7 @@
     if (!pends.error) state.pendientes = pends.data || [];
     if (!movs.error) state.movimientos = movs.data || [];
     if (!cierres.error) state.cierres = cierres.data || [];
-
     if (!state.operadores.length) {
-      // Seed default admin operator on first cloud login
       const def = { user_id: sbUser.id, nombre: "Richard", pin_hash: simpleHash("1234"), rol: "admin" };
       const { data } = await sbClient.from("operadores").insert(def).select().single();
       if (data) state.operadores = [data];
@@ -143,152 +138,182 @@
     renderAll();
   };
 
-  // Daily calculation engine
-  const calcDay = (targetDate = todayIso()) => {
-    const prevCierre = state.cierres
-      .filter((c) => c.fecha < targetDate)
-      .sort((a, b) => b.fecha.localeCompare(a.fecha))[0];
+  const calcCaja = () => {
+    const today = todayIso();
+    const tomorrow = tomorrowIso();
+    const prevCierre = state.cierres.filter((c) => c.fecha < today).sort((a, b) => b.fecha.localeCompare(a.fecha))[0];
+    const sobranteAyer = prevCierre ? Number(prevCierre.sobrante_efvo || 0) : 0;
 
-    const saldoIniEfvo = prevCierre ? Number(prevCierre.sobrante_efvo || 0) : 0;
-    const saldoIniBip = prevCierre ? Number(prevCierre.sobrante_bip || 0) : 0;
+    const todayMovs = state.movimientos.filter((m) => m.fecha === today);
+    const dejadoHoy = todayMovs.filter((m) => m.tipo === "retiro").reduce((s, m) => s + Number(m.monto || 0), 0);
+    const pagadoEfvoHoy = todayMovs.filter((m) => m.tipo === "pago" && m.medio === "efectivo").reduce((s, m) => s + Number(m.monto || 0), 0);
+    const disponible = sobranteAyer + dejadoHoy - pagadoEfvoHoy;
 
-    const todayMovs = state.movimientos.filter((m) => m.fecha === targetDate);
-    const sum = (tipo, medio) =>
-      todayMovs
-        .filter((m) => m.tipo === tipo && (!medio || m.medio === medio))
-        .reduce((s, m) => s + Number(m.monto || 0), 0);
+    const paraHoy = state.pendientes
+      .filter((p) => p.estado === "pendiente" && p.fecha_vto && p.fecha_vto <= today)
+      .reduce((s, p) => s + Number(p.monto || 0), 0);
+    const paraManana = state.pendientes
+      .filter((p) => p.estado === "pendiente" && p.fecha_vto === tomorrow)
+      .reduce((s, p) => s + Number(p.monto || 0), 0);
+    const transfPend = state.pendientes
+      .filter((p) => p.estado === "reservado")
+      .reduce((s, p) => s + Number(p.monto || 0), 0);
 
-    const retirosEfvo = sum("retiro", "efectivo");
-    const ingresosBip = sum("ingreso_bip", "bip");
-    const pagosEfvo = sum("pago", "efectivo");
-    const pagosBip = sum("pago", "bip") + sum("transferencia", "bip");
-    const reservadoEfvo = Math.max(0, sum("reserva", "efectivo") - sum("liberar_reserva", "efectivo"));
-    const reservadoBip = Math.max(0, sum("reserva", "bip") - sum("liberar_reserva", "bip"));
-
-    const dispEfvo = saldoIniEfvo + retirosEfvo - pagosEfvo - reservadoEfvo;
-    const dispBip = saldoIniBip + ingresosBip - pagosBip - reservadoBip;
+    const diffManana = disponible - paraHoy - paraManana;
 
     return {
-      todayMovs,
-      saldoIniEfvo,
-      saldoIniBip,
-      retirosEfvo,
-      ingresosBip,
-      pagosEfvo,
-      pagosBip,
-      pagosTotal: pagosEfvo + pagosBip,
-      reservadoTotal: reservadoEfvo + reservadoBip,
-      reservadoEfvo,
-      reservadoBip,
-      dispEfvo,
-      dispBip,
-      dispTotal: dispEfvo + dispBip,
+      today,
+      tomorrow,
+      sobranteAyer,
+      dejadoHoy,
+      pagadoEfvoHoy,
+      disponible,
+      paraHoy,
+      paraManana,
+      transfPend,
+      diffManana,
+      aportesHoy: todayMovs.filter((m) => m.tipo === "retiro").sort((a, b) => String(b.created_at || "").localeCompare(String(a.created_at || ""))),
     };
   };
 
-  const TIPO_LABEL = {
-    retiro: "Retiro p/ proveedores",
-    ingreso_bip: "Ingreso BIP",
-    pago: "Pago a proveedor",
-    transferencia: "Transferencia BIP",
-    reserva: "Dejado para pagar",
-    liberar_reserva: "Reserva liberada",
-  };
-  const TIPO_PILL = {
-    retiro: "ok",
-    ingreso_bip: "ok",
-    pago: "danger",
-    transferencia: "danger",
-    reserva: "warn",
-    liberar_reserva: "info",
-  };
-
-  const renderMovRow = (m) => {
-    const isIn = m.tipo === "retiro" || m.tipo === "ingreso_bip" || m.tipo === "liberar_reserva";
-    const isOut = m.tipo === "pago" || m.tipo === "transferencia" || m.tipo === "reserva";
+  const renderPendRow = (p, showTag = true) => {
+    const today = todayIso();
+    const tomorrow = tomorrowIso();
+    const provObj = state.proveedores.find((x) => x.id === p.proveedor_id);
+    const rubro = provObj?.rubro || "";
+    let badge = "";
+    if (showTag) {
+      if (!p.fecha_vto) badge = `<span class="pill info">Sin fecha</span>`;
+      else if (p.fecha_vto < today) badge = `<span class="pill danger">Vencido</span>`;
+      else if (p.fecha_vto === today) badge = `<span class="pill warn">Hoy</span>`;
+      else if (p.fecha_vto === tomorrow) badge = `<span class="pill neutral">Mañana</span>`;
+      else badge = `<span class="pill neutral">${isoToDmy(p.fecha_vto)}</span>`;
+    }
     return `<div class="grp-row">
       <div class="grp-row-main">
         <div class="grp-row-title">
-          <span>${esc(m.proveedor_nombre || TIPO_LABEL[m.tipo] || m.tipo)}</span>
-          <span class="pill ${TIPO_PILL[m.tipo] || "neutral"}">${esc(TIPO_LABEL[m.tipo] || m.tipo)}</span>
-          <span class="pill neutral">${m.medio === "bip" ? "BIP" : "Efectivo"}</span>
+          <span>${esc(p.proveedor_nombre)}</span>
+          ${rubro ? `<span class="pill neutral">${esc(rubro)}</span>` : ""}
+          ${badge}
         </div>
-        <div class="grp-row-meta">${esc(m.concepto || "")}${m.comprobante ? ` · Comp. ${esc(m.comprobante)}` : ""} · Por <strong>${esc(m.operador_nombre || "—")}</strong></div>
+        <div class="grp-row-meta">${p.fecha_vto ? `Aprox. · ${isoToDmy(p.fecha_vto)}` : "Sin fecha fija"} · Por ${esc(p.operador_nombre || "—")}</div>
       </div>
       <div class="grp-row-right">
-        <span class="grp-row-amt money ${isIn ? "pos" : isOut ? "neg" : ""}">${isIn ? "+" : isOut ? "-" : ""}${fmtARS(m.monto)}</span>
-        <button type="button" class="act-btn danger" data-del-mov="${esc(m.id)}" title="Eliminar">✕</button>
+        <span class="grp-row-amt money">${fmtARS(p.monto)}</span>
+        <button type="button" class="btn-pay-mini" data-resolve-pend="${esc(p.id)}">Resolver</button>
+        <button type="button" class="act-btn danger" data-del-pend="${esc(p.id)}" title="Eliminar">✕</button>
       </div>
     </div>`;
   };
 
   const renderHoy = () => {
-    const today = todayIso();
-    const d = calcDay(today);
-    document.getElementById("hoy-fecha-lbl").textContent = `${isoToDmy(today)} · ${d.todayMovs.length} movimiento(s)`;
-
+    const c = calcCaja();
     document.getElementById("hoy-kpis").innerHTML = `
       <div class="kpi mint">
-        <div class="kpi-lbl">Disponible libre hoy</div>
-        <div class="kpi-val money">${fmtARS(d.dispTotal)}</div>
-        <div class="kpi-sub">Arrastre ayer: ${fmtARS(d.saldoIniEfvo + d.saldoIniBip)}</div>
+        <div class="kpi-lbl">Plata dejada disponible</div>
+        <div class="kpi-val money">${fmtARS(c.disponible)}</div>
+        <div class="kpi-sub">Ayer ${fmtARS(c.sobranteAyer)} + Hoy ${fmtARS(c.dejadoHoy)} − Pagado ${fmtARS(c.pagadoEfvoHoy)}</div>
       </div>
       <div class="kpi amber">
-        <div class="kpi-lbl">Dejado para pagar</div>
-        <div class="kpi-val money">${fmtARS(d.reservadoTotal)}</div>
-        <div class="kpi-sub">Plata apartada / en espera</div>
+        <div class="kpi-lbl">Aprox. mañana (+ hoy)</div>
+        <div class="kpi-val money">${fmtARS(c.paraHoy + c.paraManana)}</div>
+        <div class="kpi-sub">Hoy ${fmtARS(c.paraHoy)} · Mañana ${fmtARS(c.paraManana)}</div>
       </div>
-      <div class="kpi danger">
-        <div class="kpi-lbl">Pagado hoy</div>
-        <div class="kpi-val money">${fmtARS(d.pagosTotal)}</div>
-        <div class="kpi-sub">Efvo ${fmtARS(d.pagosEfvo)} · BIP ${fmtARS(d.pagosBip)}</div>
+      <div class="kpi ${c.diffManana < 0 ? "danger" : "navy"}">
+        <div class="kpi-lbl">${c.diffManana < 0 ? "Falta dejar aprox." : "Sobra aprox."}</div>
+        <div class="kpi-val money">${fmtARS(Math.abs(c.diffManana))}</div>
+        <div class="kpi-sub">Comparando caja vs. agenda</div>
       </div>
-      <div class="kpi navy">
-        <div class="kpi-lbl">Sobrante estimado</div>
-        <div class="kpi-val money">${fmtARS(d.dispTotal)}</div>
-        <div class="kpi-sub">Pasa al día siguiente al cerrar</div>
-      </div>
-    `;
-
-    document.getElementById("hoy-medios").innerHTML = `
-      <div class="split-box">
-        <div class="split-box-lbl">Efectivo (retiros caja)</div>
-        <div class="split-box-val money">${fmtARS(d.dispEfvo)}</div>
-        <div class="kpi-sub">Entró ${fmtARS(d.retirosEfvo)} · Salió ${fmtARS(d.pagosEfvo)} · Res. ${fmtARS(d.reservadoEfvo)}</div>
-      </div>
-      <div class="split-box">
-        <div class="split-box-lbl">Banco Provincia (BIP)</div>
-        <div class="split-box-val money">${fmtARS(d.dispBip)}</div>
-        <div class="kpi-sub">Entró ${fmtARS(d.ingresosBip)} · Salió ${fmtARS(d.pagosBip)} · Res. ${fmtARS(d.reservadoBip)}</div>
+      <div class="kpi">
+        <div class="kpi-lbl">Transf. pendientes</div>
+        <div class="kpi-val money">${fmtARS(c.transfPend)}</div>
+        <div class="kpi-sub">Para que pague la dueña</div>
       </div>
     `;
 
-    const dueNow = state.pendientes.filter((p) => p.estado !== "pagado" && p.fecha_vto && p.fecha_vto <= today);
-    document.getElementById("hoy-pendientes").innerHTML = dueNow.length
-      ? `<div class="grp-block" style="margin-top:0;box-shadow:none">${dueNow.map((p) => `
+    // Aportes dejados hoy
+    document.getElementById("hoy-aportes").innerHTML = c.aportesHoy.length
+      ? `<div class="grp-block" style="margin-top:0;box-shadow:none">${c.aportesHoy.map((m) => `
           <div class="grp-row">
             <div class="grp-row-main">
-              <div class="grp-row-title"><span>${esc(p.proveedor_nombre)}</span><span class="pill ${p.fecha_vto < today ? "danger" : "warn"}">${p.fecha_vto < today ? "Vencido" : "Hoy"}</span></div>
-              <div class="grp-row-meta">${esc(p.concepto)} · Vto. ${isoToDmy(p.fecha_vto)}</div>
+              <div class="grp-row-title"><span>${esc(m.concepto || "Plata dejada en caja")}</span><span class="pill ok">+ Efectivo</span></div>
+              <div class="grp-row-meta">Por <strong>${esc(m.operador_nombre || "—")}</strong>${m.created_at ? ` · ${m.created_at.slice(11, 16)} hs` : ""}</div>
+            </div>
+            <div class="grp-row-right">
+              <span class="grp-row-amt money pos">+${fmtARS(m.monto)}</span>
+              <button type="button" class="act-btn danger" data-del-mov="${esc(m.id)}" title="Eliminar">✕</button>
+            </div>
+          </div>`).join("")}</div>`
+      : `<div class="empty-state">Todavía no dejaste plata hoy. Tocá <strong>+ Dejar plata en caja</strong> para ir sumando de a poco.</div>`;
+
+    // Hoy y vencidos
+    const hoyList = state.pendientes.filter((p) => p.estado === "pendiente" && p.fecha_vto && p.fecha_vto <= c.today);
+    document.getElementById("hoy-agenda").innerHTML = hoyList.length
+      ? `<div class="grp-block" style="margin-top:0;box-shadow:none">${hoyList.map((p) => renderPendRow(p)).join("")}</div>`
+      : `<div class="empty-state">No hay proveedores para pagar hoy ✓</div>`;
+
+    // Mañana / próximos
+    const mananaList = state.pendientes
+      .filter((p) => p.estado === "pendiente" && p.fecha_vto && p.fecha_vto > c.today)
+      .sort((a, b) => a.fecha_vto.localeCompare(b.fecha_vto));
+    document.getElementById("manana-agenda").innerHTML = mananaList.length
+      ? `<div class="grp-block" style="margin-top:0;box-shadow:none">${mananaList.map((p) => renderPendRow(p)).join("")}</div>`
+      : `<div class="empty-state">Nada agendado para mañana todavía.</div>`;
+
+    // Indefinidos (sin fecha)
+    const indefList = state.pendientes.filter((p) => p.estado === "pendiente" && !p.fecha_vto);
+    document.getElementById("indef-agenda").innerHTML = indefList.length
+      ? `<div class="grp-block" style="margin-top:0;box-shadow:none">${indefList.map((p) => renderPendRow(p, false)).join("")}</div>`
+      : `<div class="empty-state">Sin pendientes indefinidos.</div>`;
+  };
+
+  const renderTransferencias = () => {
+    const pend = state.pendientes.filter((p) => p.estado === "reservado");
+    const hechas = state.movimientos.filter((m) => m.tipo === "transferencia").sort((a, b) => b.fecha.localeCompare(a.fecha));
+    const sumPend = pend.reduce((s, p) => s + Number(p.monto || 0), 0);
+    document.getElementById("tr-summary").innerHTML = `
+      <span>Pendientes para la dueña: <strong>${pend.length}</strong></span>
+      <span>Total pendiente: <strong class="money neg">${fmtARS(sumPend)}</strong></span>
+    `;
+    let html = "";
+    if (pend.length) {
+      html += `<details class="grp-block" open>
+        <summary class="grp-head"><span class="grp-head-left"><span>Pendientes de transferir</span><span class="grp-count">${pend.length}</span></span><strong class="money">${fmtARS(sumPend)}</strong></summary>
+        <div class="grp-rows">${pend.map((p) => `
+          <div class="grp-row">
+            <div class="grp-row-main">
+              <div class="grp-row-title"><span>${esc(p.proveedor_nombre)}</span><span class="pill warn">Pendiente dueña</span></div>
+              <div class="grp-row-meta">Monto exacto · Cargado por ${esc(p.operador_nombre || "—")}</div>
             </div>
             <div class="grp-row-right">
               <span class="grp-row-amt money">${fmtARS(p.monto)}</span>
-              <button type="button" class="btn-pay-mini" data-pay-pend="${esc(p.id)}">Pagar</button>
+              <button type="button" class="btn-pay-mini" data-mark-tr="${esc(p.id)}">Marcar pagada</button>
+              <button type="button" class="act-btn danger" data-del-pend="${esc(p.id)}" title="Eliminar">✕</button>
             </div>
-          </div>`).join("")}</div>`
-      : `<div class="empty-state">No hay pagos vencidos ni para hoy ✓</div>`;
-
-    const sortedMovs = [...d.todayMovs].sort((a, b) => String(b.created_at || "").localeCompare(String(a.created_at || "")));
-    document.getElementById("hoy-movs").innerHTML = sortedMovs.length
-      ? `<div class="grp-block" style="margin-top:0;box-shadow:none"><div class="grp-rows">${sortedMovs.map(renderMovRow).join("")}</div></div>`
-      : `<div class="empty-state">Todavía no registraste movimientos hoy.</div>`;
+          </div>`).join("")}</div>
+      </details>`;
+    } else {
+      html += `<div class="empty-state">No hay transferencias pendientes ✓</div>`;
+    }
+    if (hechas.length) {
+      html += `<details class="grp-block">
+        <summary class="grp-head"><span class="grp-head-left"><span>Ya transferidas</span><span class="grp-count">${hechas.length}</span></span></summary>
+        <div class="grp-rows">${hechas.map((m) => `
+          <div class="grp-row">
+            <div class="grp-row-main">
+              <div class="grp-row-title"><span>${esc(m.proveedor_nombre || "Transferencia")}</span><span class="pill ok">Transferida</span></div>
+              <div class="grp-row-meta">${isoToDmy(m.fecha)} · Por ${esc(m.operador_nombre || "—")}</div>
+            </div>
+            <div class="grp-row-right"><span class="grp-row-amt money">${fmtARS(m.monto)}</span></div>
+          </div>`).join("")}</div>
+      </details>`;
+    }
+    document.getElementById("tr-list").innerHTML = html;
   };
 
   const renderProveedores = () => {
     const q = (document.getElementById("prov-search")?.value || "").trim().toLowerCase();
-    const list = state.proveedores.filter((p) => !q || `${p.nombre} ${p.rubro} ${p.alias}`.toLowerCase().includes(q));
-    document.getElementById("nav-badge-prov").textContent = state.proveedores.length;
-
+    const list = state.proveedores.filter((p) => !q || `${p.nombre} ${p.rubro}`.toLowerCase().includes(q));
     document.getElementById("prov-list").innerHTML = list.length
       ? `<div class="grp-block" style="box-shadow:none">${list.map((p) => {
           const debe = state.pendientes
@@ -299,116 +324,61 @@
               <div class="grp-row-title">
                 <span>${esc(p.nombre)}</span>
                 ${p.rubro ? `<span class="pill neutral">${esc(p.rubro)}</span>` : ""}
-                ${debe > 0 ? `<span class="pill warn">Debe ${fmtARS(debe)}</span>` : `<span class="pill ok">Al día</span>`}
+                ${debe > 0 ? `<span class="pill warn">Pendiente ${fmtARS(debe)}</span>` : `<span class="pill ok">Al día</span>`}
               </div>
-              <div class="grp-row-meta">${p.alias ? `Alias: <strong>${esc(p.alias)}</strong>` : "Sin alias"}${p.banco ? ` · ${esc(p.banco)}` : ""}${p.telefono ? ` · ${esc(p.telefono)}` : ""}</div>
             </div>
             <div class="grp-row-right">
-              <button type="button" class="btn-pay-mini" data-quick-pay-prov="${esc(p.id)}">Pagar</button>
+              <button type="button" class="btn-pay-mini" data-quick-agendar="${esc(p.id)}">+ Anotar</button>
               <button type="button" class="act-btn danger" data-del-prov="${esc(p.id)}" title="Eliminar">✕</button>
             </div>
           </div>`;
         }).join("")}</div>`
-      : `<div class="empty-state">No hay proveedores cargados.</div>`;
-  };
-
-  const renderPendientes = () => {
-    const today = todayIso();
-    const openList = state.pendientes.filter((p) => p.estado !== "pagado");
-    document.getElementById("nav-badge-pend").textContent = openList.length;
-
-    if (!state.pendientes.length) {
-      document.getElementById("pend-list").innerHTML = `<div class="empty-state">No hay facturas ni cuentas pendientes.</div>`;
-      return;
-    }
-
-    const rowHtml = (p) => {
-      const badge = p.estado === "pagado"
-        ? `<span class="pill ok">Pagado</span>`
-        : !p.fecha_vto
-          ? `<span class="pill info">Sin fecha</span>`
-          : p.fecha_vto < today
-            ? `<span class="pill danger">Vencido</span>`
-            : p.fecha_vto === today
-              ? `<span class="pill warn">Hoy</span>`
-              : `<span class="pill neutral">${isoToDmy(p.fecha_vto)}</span>`;
-      return `<div class="grp-row">
-        <div class="grp-row-main">
-          <div class="grp-row-title"><span>${esc(p.proveedor_nombre)} — ${esc(p.concepto)}</span>${badge}</div>
-          <div class="grp-row-meta">${p.fecha_vto ? `Vto. ${isoToDmy(p.fecha_vto)}` : "A cuenta (sin fecha fija)"} · Por ${esc(p.operador_nombre || "—")}</div>
-        </div>
-        <div class="grp-row-right">
-          <span class="grp-row-amt money">${fmtARS(p.monto)}</span>
-          ${p.estado !== "pagado" ? `<button type="button" class="btn-pay-mini" data-pay-pend="${esc(p.id)}">Pagar</button>` : ""}
-        </div>
-      </div>`;
-    };
-
-    if (pendMode === "proveedor") {
-      const map = {};
-      state.pendientes.forEach((p) => {
-        const k = p.proveedor_nombre || "Sin proveedor";
-        if (!map[k]) map[k] = [];
-        map[k].push(p);
-      });
-      document.getElementById("pend-list").innerHTML = Object.keys(map).sort().map((k, i) => {
-        const arr = map[k];
-        const sum = arr.filter((x) => x.estado !== "pagado").reduce((s, x) => s + Number(x.monto || 0), 0);
-        return `<details class="grp-block" ${i < 3 ? "open" : ""}>
-          <summary class="grp-head"><span class="grp-head-left"><span>${esc(k)}</span><span class="grp-count">${arr.length}</span></span><strong class="money">${fmtARS(sum)}</strong></summary>
-          <div class="grp-rows">${arr.map(rowHtml).join("")}</div>
-        </details>`;
-      }).join("");
-    } else {
-      const groups = [
-        ["Vencidos y hoy", state.pendientes.filter((p) => p.estado !== "pagado" && p.fecha_vto && p.fecha_vto <= today), true],
-        ["Próximos con fecha", state.pendientes.filter((p) => p.estado !== "pagado" && p.fecha_vto && p.fecha_vto > today), true],
-        ["A cuenta (sin fecha)", state.pendientes.filter((p) => p.estado !== "pagado" && !p.fecha_vto), true],
-        ["Pagados", state.pendientes.filter((p) => p.estado === "pagado"), false],
-      ].filter(([, arr]) => arr.length > 0);
-      document.getElementById("pend-list").innerHTML = groups.map(([label, arr, isOpen]) => {
-        const sum = arr.reduce((s, x) => s + Number(x.monto || 0), 0);
-        return `<details class="grp-block" ${isOpen ? "open" : ""}>
-          <summary class="grp-head"><span class="grp-head-left"><span>${label}</span><span class="grp-count">${arr.length}</span></span><strong class="money">${fmtARS(sum)}</strong></summary>
-          <div class="grp-rows">${arr.map(rowHtml).join("")}</div>
-        </details>`;
-      }).join("");
-    }
+      : `<div class="empty-state">Todavía no hay proveedores.</div>`;
   };
 
   const renderHistorial = () => {
     const q = (document.getElementById("hist-search")?.value || "").trim().toLowerCase();
     const fTipo = document.getElementById("hist-filter-tipo")?.value || "";
-    const fMed = document.getElementById("hist-filter-medio")?.value || "";
+    const labels = { retiro: "Plata dejada", pago: "Pagado (efvo)", transferencia: "Transferencia" };
     const list = state.movimientos
       .filter((m) => {
         if (fTipo && m.tipo !== fTipo) return false;
-        if (fMed && m.medio !== fMed) return false;
-        if (q && !`${m.proveedor_nombre} ${m.concepto} ${m.operador_nombre} ${TIPO_LABEL[m.tipo] || ""}`.toLowerCase().includes(q)) return false;
+        if (q && !`${m.proveedor_nombre} ${m.concepto} ${m.operador_nombre}`.toLowerCase().includes(q)) return false;
         return true;
       })
       .sort((a, b) => (b.fecha || "").localeCompare(a.fecha || "") || String(b.created_at || "").localeCompare(String(a.created_at || "")));
 
-    const sumIn = list.filter((m) => m.tipo === "retiro" || m.tipo === "ingreso_bip").reduce((s, m) => s + Number(m.monto || 0), 0);
-    const sumOut = list.filter((m) => m.tipo === "pago" || m.tipo === "transferencia").reduce((s, m) => s + Number(m.monto || 0), 0);
+    const sumRet = list.filter((m) => m.tipo === "retiro").reduce((s, m) => s + Number(m.monto || 0), 0);
+    const sumPag = list.filter((m) => m.tipo === "pago").reduce((s, m) => s + Number(m.monto || 0), 0);
+    const sumTr = list.filter((m) => m.tipo === "transferencia").reduce((s, m) => s + Number(m.monto || 0), 0);
     document.getElementById("hist-summary").innerHTML = `
-      <span>Mostrando <strong>${list.length}</strong> mov.</span>
-      <span>Ingresos/Retiros: <strong class="pos money">+${fmtARS(sumIn)}</strong></span>
-      <span>Pagos/Transf.: <strong class="neg money">-${fmtARS(sumOut)}</strong></span>
+      <span>Dejado: <strong class="pos money">+${fmtARS(sumRet)}</strong></span>
+      <span>Pagado efvo: <strong class="neg money">-${fmtARS(sumPag)}</strong></span>
+      <span>Transferido: <strong class="money">${fmtARS(sumTr)}</strong></span>
     `;
 
     const byDate = [];
     const map = {};
-    list.forEach((m) => {
-      if (!map[m.fecha]) { map[m.fecha] = []; byDate.push(m.fecha); }
-      map[m.fecha].push(m);
-    });
+    list.forEach((m) => { if (!map[m.fecha]) { map[m.fecha] = []; byDate.push(m.fecha); } map[m.fecha].push(m); });
     document.getElementById("hist-list").innerHTML = byDate.length
       ? byDate.map((dt, idx) => `<details class="grp-block" ${idx < 3 ? "open" : ""}>
-          <summary class="grp-head"><span class="grp-head-left"><span>${isoToDmy(dt)}</span><span class="grp-count">${map[dt].length}</span></span><strong class="money">${map[dt].length} op.</strong></summary>
-          <div class="grp-rows">${map[dt].map(renderMovRow).join("")}</div>
+          <summary class="grp-head"><span class="grp-head-left"><span>${isoToDmy(dt)}</span><span class="grp-count">${map[dt].length}</span></span></summary>
+          <div class="grp-rows">${map[dt].map((m) => `
+            <div class="grp-row">
+              <div class="grp-row-main">
+                <div class="grp-row-title">
+                  <span>${esc(m.proveedor_nombre || labels[m.tipo] || m.tipo)}</span>
+                  <span class="pill ${m.tipo === "retiro" ? "ok" : m.tipo === "pago" ? "danger" : "info"}">${labels[m.tipo] || m.tipo}</span>
+                </div>
+                <div class="grp-row-meta">${esc(m.concepto || "")} · Por ${esc(m.operador_nombre || "—")}</div>
+              </div>
+              <div class="grp-row-right">
+                <span class="grp-row-amt money ${m.tipo === "retiro" ? "pos" : "neg"}">${m.tipo === "retiro" ? "+" : "-"}${fmtARS(m.monto)}</span>
+                <button type="button" class="act-btn danger" data-del-mov="${esc(m.id)}" title="Eliminar">✕</button>
+              </div>
+            </div>`).join("")}</div>
         </details>`).join("")
-      : `<div class="empty-state">Sin movimientos para este filtro.</div>`;
+      : `<div class="empty-state">Sin movimientos todavía.</div>`;
   };
 
   const renderCierres = () => {
@@ -418,14 +388,9 @@
           <div class="grp-row">
             <div class="grp-row-main">
               <div class="grp-row-title"><span>Cierre ${isoToDmy(c.fecha)}</span><span class="pill ok">Cerrado</span></div>
-              <div class="grp-row-meta">Retiros ${fmtARS(c.retiros_efvo)} · Pagos ${fmtARS(Number(c.pagos_efvo) + Number(c.pagos_bip))} · Reservado ${fmtARS(c.reservado_efvo)} · Por ${esc(c.operador_nombre || "—")}</div>
+              <div class="grp-row-meta">Dejado ${fmtARS(c.retiros_efvo)} · Pagado efvo ${fmtARS(c.pagos_efvo)} · Por ${esc(c.operador_nombre || "—")}</div>
             </div>
-            <div class="grp-row-right">
-              <div style="text-align:right">
-                <div class="grp-row-amt money pos">${fmtARS(Number(c.sobrante_efvo) + Number(c.sobrante_bip))}</div>
-                <div class="grp-row-meta">Efvo ${fmtARS(c.sobrante_efvo)} · BIP ${fmtARS(c.sobrante_bip)}</div>
-              </div>
-            </div>
+            <div class="grp-row-right"><span class="grp-row-amt money pos">${fmtARS(c.sobrante_efvo)}</span></div>
           </div>`).join("")}</div>`
       : `<div class="empty-state">Todavía no hay cierres registrados.</div>`;
   };
@@ -433,27 +398,21 @@
   const renderOps = () => {
     document.getElementById("ops-list").innerHTML = `<div class="grp-block" style="box-shadow:none">${state.operadores.map((o) => `
       <div class="grp-row">
-        <div class="grp-row-main">
-          <div class="grp-row-title"><span>${esc(o.nombre)}</span>${o.nombre === currentOp ? `<span class="pill ok">Activo</span>` : ""}<span class="pill neutral">PIN 4 dígitos</span></div>
-        </div>
-        <div class="grp-row-right">
-          ${state.operadores.length > 1 ? `<button type="button" class="act-btn danger" data-del-op="${esc(o.id)}" title="Eliminar">✕</button>` : ""}
-        </div>
+        <div class="grp-row-main"><div class="grp-row-title"><span>${esc(o.nombre)}</span>${o.nombre === currentOp ? `<span class="pill ok">Activo</span>` : ""}<span class="pill neutral">PIN 4 dígitos</span></div></div>
+        <div class="grp-row-right">${state.operadores.length > 1 ? `<button type="button" class="act-btn danger" data-del-op="${esc(o.id)}" title="Eliminar">✕</button>` : ""}</div>
       </div>`).join("")}</div>`;
   };
 
-  const fillProvSelects = () => {
-    const opts = `<option value="">Sin proveedor</option>` + state.proveedores.map((p) => `<option value="${esc(p.id)}">${esc(p.nombre)}</option>`).join("");
-    document.getElementById("m-prov").innerHTML = opts;
-    document.getElementById("pd-prov").innerHTML = state.proveedores.map((p) => `<option value="${esc(p.id)}">${esc(p.nombre)}</option>`).join("");
+  const fillProvSelect = () => {
+    document.getElementById("pd-prov").innerHTML = state.proveedores.map((p) => `<option value="${esc(p.id)}">${esc(p.nombre)}${p.rubro ? ` (${esc(p.rubro)})` : ""}</option>`).join("");
   };
 
   const renderAll = () => {
-    updateSyncBadge();
-    fillProvSelects();
+    updateBadges();
+    fillProvSelect();
     renderHoy();
+    renderTransferencias();
     renderProveedores();
-    renderPendientes();
     renderHistorial();
     renderCierres();
     renderOps();
@@ -461,15 +420,14 @@
 
   // Navigation
   const TITLES = {
-    hoy: ["Caja de hoy", "Solo retiros para proveedores · Efectivo y BIP"],
-    proveedores: ["Proveedores", "Cuenta corriente, alias/CBU y pagos rápidos"],
-    pendientes: ["Para pagar", "Facturas con fecha o a cuenta sin fecha"],
-    historial: ["Historial", "Todos los movimientos agrupados por fecha"],
-    cierres: ["Cierres diarios", "Sobrantes que se arrastran al día siguiente"],
-    config: ["Operadores", "Nombre y PIN de 4 dígitos en compu compartida"],
+    hoy: ["Hoy y Mañana", "Cuánto se dejó, qué se pagó y qué viene mañana"],
+    transferencias: ["Transferencias", "Pendientes para que pague la dueña"],
+    proveedores: ["Proveedores", "Solo nombre y rubro"],
+    historial: ["Historial", "Todos los movimientos por fecha"],
+    cierres: ["Sobrantes y cierres", "Lo que sobra pasa al día siguiente"],
+    config: ["Operadores", "Nombre y PIN de 4 dígitos"],
   };
   const goView = (v) => {
-    activeView = v;
     document.querySelectorAll(".view").forEach((el) => (el.hidden = el.id !== `view-${v}`));
     document.querySelectorAll("[data-view]").forEach((b) => b.classList.toggle("active", b.dataset.view === v));
     const [t, s] = TITLES[v] || TITLES.hoy;
@@ -479,60 +437,110 @@
     document.getElementById("sidebar-scrim").classList.remove("open");
   };
 
-  document.addEventListener("click", (e) => {
+  // Modals & Actions
+  let activePendId = null;
+  const openResolver = (pendId) => {
+    const p = state.pendientes.find((x) => x.id === pendId);
+    if (!p) return;
+    activePendId = pendId;
+    document.getElementById("res-title").textContent = p.proveedor_nombre;
+    document.getElementById("res-sub").textContent = `Aprox. cargado: ${fmtARS(p.monto)}${p.fecha_vto ? ` · ${isoToDmy(p.fecha_vto)}` : " · Sin fecha"}`;
+    document.getElementById("res-accion").value = "pagado_efvo";
+    document.getElementById("res-monto").value = Number(p.monto || 0).toFixed(2);
+    document.getElementById("res-fecha").value = tomorrowIso();
+    syncResolver();
+    document.getElementById("modal-resolver").hidden = false;
+  };
+  const syncResolver = () => {
+    const act = document.getElementById("res-accion").value;
+    document.getElementById("res-monto-wrap").hidden = act.startsWith("posponer");
+    document.getElementById("res-fecha-wrap").hidden = act !== "posponer_fecha";
+  };
+  document.getElementById("res-accion").addEventListener("change", syncResolver);
+
+  document.addEventListener("click", async (e) => {
     const navBtn = e.target.closest("[data-view]");
     if (navBtn) { goView(navBtn.dataset.view); return; }
-    const goBtn = e.target.closest("[data-go-view]");
-    if (goBtn) { goView(goBtn.dataset.goView); return; }
     const closeBtn = e.target.closest("[data-close]");
     if (closeBtn) { document.getElementById(closeBtn.dataset.close).hidden = true; return; }
 
-    const openMov = e.target.closest("[data-open-mov]");
-    if (openMov) { openMovModal(openMov.dataset.openMov); return; }
+    const resBtn = e.target.closest("[data-resolve-pend]");
+    if (resBtn) { openResolver(resBtn.dataset.resolvePend); return; }
 
-    const payPend = e.target.closest("[data-pay-pend]");
-    if (payPend) {
-      const p = state.pendientes.find((x) => x.id === payPend.dataset.payPend);
-      if (p) openMovModal("pago", { proveedor_id: p.proveedor_id, monto: p.monto, concepto: p.concepto, pendiente_id: p.id });
+    const qAg = e.target.closest("[data-quick-agendar]");
+    if (qAg) {
+      document.getElementById("pd-prov").value = qAg.dataset.quickAgendar;
+      document.getElementById("pd-monto").value = "";
+      document.getElementById("pd-cuando").value = "manana";
+      document.getElementById("pd-fecha-wrap").hidden = true;
+      document.getElementById("modal-pend").hidden = false;
       return;
     }
 
-    const qPayProv = e.target.closest("[data-quick-pay-prov]");
-    if (qPayProv) {
-      openMovModal("pago", { proveedor_id: qPayProv.dataset.quickPayProv });
+    const markTr = e.target.closest("[data-mark-tr]");
+    if (markTr) {
+      const p = state.pendientes.find((x) => x.id === markTr.dataset.markTr);
+      if (!p) return;
+      p.estado = "pagado";
+      const mov = {
+        id: `m${Date.now()}`,
+        fecha: todayIso(),
+        tipo: "transferencia",
+        medio: "bip",
+        monto: p.monto,
+        proveedor_id: p.proveedor_id,
+        proveedor_nombre: p.proveedor_nombre,
+        pendiente_id: p.id,
+        concepto: "Transferencia pagada (dueña)",
+        operador_nombre: currentOp,
+        created_at: new Date().toISOString(),
+      };
+      state.movimientos.push(mov);
+      if (sbClient && sbUser) {
+        await sbClient.from("pendientes_pago").update({ estado: "pagado", pagado_fecha: todayIso(), pagado_medio: "bip" }).eq("id", p.id);
+        const { data } = await sbClient.from("movimientos_caja").insert({
+          user_id: sbUser.id, fecha: mov.fecha, tipo: "transferencia", medio: "bip",
+          monto: mov.monto, proveedor_id: p.proveedor_id, proveedor_nombre: p.proveedor_nombre,
+          pendiente_id: p.id, concepto: mov.concepto, operador_nombre: currentOp,
+        }).select().single();
+        if (data) mov.id = data.id;
+      }
+      saveLocal();
+      renderAll();
+      toast(`Transferencia marcada como pagada: ${p.proveedor_nombre}`);
       return;
+    }
+
+    const delPend = e.target.closest("[data-del-pend]");
+    if (delPend) {
+      const id = delPend.dataset.delPend;
+      state.pendientes = state.pendientes.filter((x) => x.id !== id);
+      if (sbClient && sbUser) sbClient.from("pendientes_pago").delete().eq("id", id);
+      saveLocal(); renderAll(); toast("Eliminado"); return;
     }
 
     const delMov = e.target.closest("[data-del-mov]");
     if (delMov) {
       const id = delMov.dataset.delMov;
-      state.movimientos = state.movimientos.filter((m) => m.id !== id);
-      saveLocal();
-      renderAll();
-      toast("Movimiento eliminado");
+      state.movimientos = state.movimientos.filter((x) => x.id !== id);
       if (sbClient && sbUser) sbClient.from("movimientos_caja").delete().eq("id", id);
-      return;
+      saveLocal(); renderAll(); toast("Eliminado"); return;
     }
 
     const delProv = e.target.closest("[data-del-prov]");
     if (delProv) {
       const id = delProv.dataset.delProv;
-      state.proveedores = state.proveedores.filter((p) => p.id !== id);
-      saveLocal();
-      renderAll();
-      toast("Proveedor eliminado");
+      state.proveedores = state.proveedores.filter((x) => x.id !== id);
       if (sbClient && sbUser) sbClient.from("proveedores").delete().eq("id", id);
-      return;
+      saveLocal(); renderAll(); toast("Proveedor eliminado"); return;
     }
 
     const delOp = e.target.closest("[data-del-op]");
     if (delOp) {
       const id = delOp.dataset.delOp;
-      state.operadores = state.operadores.filter((o) => o.id !== id);
-      saveLocal();
-      renderAll();
-      toast("Operador eliminado");
+      state.operadores = state.operadores.filter((x) => x.id !== id);
       if (sbClient && sbUser) sbClient.from("operadores").delete().eq("id", id);
+      saveLocal(); renderAll(); toast("Operador eliminado");
     }
   });
 
@@ -546,104 +554,152 @@
     document.getElementById("sidebar-scrim").classList.remove("open");
   });
 
-  // Open Movement drawer
-  let pendingPendId = null;
-  const syncMovFields = () => {
-    const t = document.getElementById("m-tipo").value;
-    document.getElementById("m-prov-wrap").hidden = t === "retiro" || t === "ingreso_bip";
-    document.getElementById("m-comp-wrap").hidden = t === "retiro";
-    if (t === "transferencia" || t === "ingreso_bip") document.getElementById("m-medio").value = "bip";
-    if (t === "retiro") document.getElementById("m-medio").value = "efectivo";
-  };
-  const openMovModal = (tipo = "retiro", prefill = null) => {
-    pendingPendId = prefill?.pendiente_id || null;
-    document.getElementById("m-tipo").value = tipo;
-    document.getElementById("m-fecha").value = todayIso();
-    document.getElementById("m-medio").value = tipo === "transferencia" || tipo === "ingreso_bip" ? "bip" : "efectivo";
-    document.getElementById("m-prov").value = prefill?.proveedor_id || "";
-    document.getElementById("m-monto").value = prefill?.monto || "";
-    document.getElementById("m-concepto").value = prefill?.concepto || "";
-    document.getElementById("m-comp").value = "";
-    syncMovFields();
-    document.getElementById("modal-mov").hidden = false;
-  };
-  document.getElementById("m-tipo").addEventListener("change", syncMovFields);
-
-  document.getElementById("form-mov").addEventListener("submit", async (e) => {
+  // Quick button: Dejar plata en caja
+  document.getElementById("btn-dejar-plata").addEventListener("click", () => {
+    document.getElementById("form-dejar").reset();
+    document.getElementById("modal-dejar").hidden = false;
+    setTimeout(() => document.getElementById("dej-monto").focus(), 40);
+  });
+  document.getElementById("form-dejar").addEventListener("submit", async (e) => {
     e.preventDefault();
-    const tipo = document.getElementById("m-tipo").value;
-    const fecha = document.getElementById("m-fecha").value;
-    const medio = document.getElementById("m-medio").value;
-    const provId = document.getElementById("m-prov").value || null;
-    const provObj = state.proveedores.find((p) => p.id === provId);
-    const monto = parseFloat(document.getElementById("m-monto").value);
-    if (!monto || monto <= 0 || !fecha) { toast("Ingresá un importe válido y una fecha."); return; }
-
+    const monto = parseFloat(document.getElementById("dej-monto").value);
+    if (!monto || monto <= 0) { toast("Ingresá un monto mayor a 0."); return; }
+    const concepto = document.getElementById("dej-nota").value.trim() || "Plata dejada en caja";
     const entry = {
       id: `m${Date.now()}`,
-      fecha,
-      tipo,
-      medio,
+      fecha: todayIso(),
+      tipo: "retiro",
+      medio: "efectivo",
       monto,
-      proveedor_id: provId,
-      proveedor_nombre: provObj?.nombre || "",
-      pendiente_id: pendingPendId,
-      concepto: document.getElementById("m-concepto").value.trim(),
-      comprobante: document.getElementById("m-comp").value.trim(),
+      proveedor_nombre: "",
+      concepto,
       operador_nombre: currentOp,
       created_at: new Date().toISOString(),
     };
-    state.movimientos.push(entry);
-
-    if (pendingPendId) {
-      const pd = state.pendientes.find((x) => x.id === pendingPendId);
-      if (pd) {
-        pd.estado = "pagado";
-        pd.pagado_fecha = fecha;
-        pd.pagado_medio = medio;
-        if (sbClient && sbUser) {
-          await sbClient.from("pendientes_pago").update({ estado: "pagado", pagado_fecha: fecha, pagado_medio: medio }).eq("id", pd.id);
-        }
-      }
-      pendingPendId = null;
-    }
-
     if (sbClient && sbUser) {
       const { data } = await sbClient.from("movimientos_caja").insert({
-        user_id: sbUser.id, fecha, tipo, medio, monto,
-        proveedor_id: provId, proveedor_nombre: entry.proveedor_nombre,
-        pendiente_id: entry.pendiente_id, concepto: entry.concepto,
-        comprobante: entry.comprobante, operador_nombre: currentOp,
+        user_id: sbUser.id, fecha: entry.fecha, tipo: "retiro", medio: "efectivo",
+        monto, concepto, operador_nombre: currentOp,
       }).select().single();
       if (data) entry.id = data.id;
     }
-
+    state.movimientos.push(entry);
     saveLocal();
-    document.getElementById("modal-mov").hidden = true;
+    document.getElementById("modal-dejar").hidden = true;
     renderAll();
-    toast(`${TIPO_LABEL[tipo]} guardado (${fmtARS(monto)})`);
+    toast(`Sumado a caja: +${fmtARS(monto)}`);
   });
 
-  // New proveedor
+  // Quick button: Anotar proveedor
+  document.getElementById("btn-agendar-prov").addEventListener("click", () => {
+    if (!state.proveedores.length) { toast("Primero agregá un proveedor."); goView("proveedores"); return; }
+    document.getElementById("form-pend").reset();
+    document.getElementById("pd-cuando").value = "manana";
+    document.getElementById("pd-fecha-wrap").hidden = true;
+    document.getElementById("modal-pend").hidden = false;
+  });
+  document.getElementById("pd-cuando").addEventListener("change", () => {
+    document.getElementById("pd-fecha-wrap").hidden = document.getElementById("pd-cuando").value !== "fecha";
+  });
+  document.getElementById("form-pend").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const provId = document.getElementById("pd-prov").value;
+    const prov = state.proveedores.find((p) => p.id === provId);
+    const monto = parseFloat(document.getElementById("pd-monto").value);
+    const cuando = document.getElementById("pd-cuando").value;
+    if (!prov || !monto || monto <= 0) { toast("Elegí proveedor e ingresá un monto."); return; }
+    const fecha_vto = cuando === "hoy" ? todayIso() : cuando === "manana" ? tomorrowIso() : cuando === "fecha" ? (document.getElementById("pd-vto").value || null) : null;
+    const entry = {
+      id: `pd${Date.now()}`,
+      proveedor_id: provId,
+      proveedor_nombre: prov.nombre,
+      concepto: prov.rubro || "Pedido",
+      monto,
+      fecha_vto: fecha_vto || "",
+      estado: "pendiente",
+      pagado_medio: null,
+      operador_nombre: currentOp,
+    };
+    if (sbClient && sbUser) {
+      const { data } = await sbClient.from("pendientes_pago").insert({
+        user_id: sbUser.id, proveedor_id: provId, proveedor_nombre: prov.nombre,
+        concepto: entry.concepto, monto, fecha_vto, estado: "pendiente", operador_nombre: currentOp,
+      }).select().single();
+      if (data) entry.id = data.id;
+    }
+    state.pendientes.unshift(entry);
+    saveLocal();
+    document.getElementById("modal-pend").hidden = true;
+    renderAll();
+    toast(`Anotado: ${prov.nombre} (${fmtARS(monto)})`);
+  });
+
+  // Resolver llegada proveedor
+  document.getElementById("form-resolver").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const p = state.pendientes.find((x) => x.id === activePendId);
+    if (!p) return;
+    const act = document.getElementById("res-accion").value;
+    if (act === "pagado_efvo") {
+      const monto = parseFloat(document.getElementById("res-monto").value);
+      if (!monto || monto <= 0) { toast("Ingresá el monto exacto."); return; }
+      p.monto = monto;
+      p.estado = "pagado";
+      p.pagado_medio = "efectivo";
+      const mov = {
+        id: `m${Date.now()}`, fecha: todayIso(), tipo: "pago", medio: "efectivo",
+        monto, proveedor_id: p.proveedor_id, proveedor_nombre: p.proveedor_nombre,
+        pendiente_id: p.id, concepto: "Pagado en efectivo", operador_nombre: currentOp,
+        created_at: new Date().toISOString(),
+      };
+      if (sbClient && sbUser) {
+        await sbClient.from("pendientes_pago").update({ monto, estado: "pagado", pagado_fecha: todayIso(), pagado_medio: "efectivo" }).eq("id", p.id);
+        const { data } = await sbClient.from("movimientos_caja").insert({
+          user_id: sbUser.id, fecha: mov.fecha, tipo: "pago", medio: "efectivo",
+          monto, proveedor_id: p.proveedor_id, proveedor_nombre: p.proveedor_nombre,
+          pendiente_id: p.id, concepto: mov.concepto, operador_nombre: currentOp,
+        }).select().single();
+        if (data) mov.id = data.id;
+      }
+      state.movimientos.push(mov);
+      toast(`Pagado en efvo: ${p.proveedor_nombre} (${fmtARS(monto)})`);
+    } else if (act === "transferencia_pend") {
+      const monto = parseFloat(document.getElementById("res-monto").value);
+      if (!monto || monto <= 0) { toast("Ingresá el monto exacto."); return; }
+      p.monto = monto;
+      p.estado = "reservado";
+      p.pagado_medio = "bip";
+      if (sbClient && sbUser) {
+        await sbClient.from("pendientes_pago").update({ monto, estado: "reservado", pagado_medio: "bip" }).eq("id", p.id);
+      }
+      toast(`Pasado a Transferencias pendientes: ${p.proveedor_nombre}`);
+    } else {
+      const newDate = act === "posponer_manana" ? tomorrowIso() : act === "posponer_fecha" ? (document.getElementById("res-fecha").value || null) : null;
+      p.fecha_vto = newDate || "";
+      if (sbClient && sbUser) {
+        await sbClient.from("pendientes_pago").update({ fecha_vto: newDate }).eq("id", p.id);
+      }
+      toast(newDate ? `Pospuesto al ${isoToDmy(newDate)}` : "Pasado a indefinido (sin fecha)");
+    }
+    saveLocal();
+    document.getElementById("modal-resolver").hidden = true;
+    renderAll();
+  });
+
+  // New proveedor (Nombre + Rubro only!)
   document.getElementById("btn-new-prov").addEventListener("click", () => {
     document.getElementById("form-prov").reset();
     document.getElementById("modal-prov").hidden = false;
+    setTimeout(() => document.getElementById("p-nombre").focus(), 40);
   });
   document.getElementById("form-prov").addEventListener("submit", async (e) => {
     e.preventDefault();
     const nombre = document.getElementById("p-nombre").value.trim();
-    if (!nombre) { toast("Ingresá el nombre del proveedor."); return; }
-    const entry = {
-      id: `p${Date.now()}`,
-      nombre,
-      rubro: document.getElementById("p-rubro").value.trim(),
-      telefono: document.getElementById("p-tel").value.trim(),
-      alias: document.getElementById("p-alias").value.trim(),
-      banco: document.getElementById("p-banco").value.trim(),
-      cbu: document.getElementById("p-cbu").value.trim(),
-    };
+    const rubro = document.getElementById("p-rubro").value.trim();
+    if (!nombre) { toast("Ingresá el nombre."); return; }
+    const entry = { id: `p${Date.now()}`, nombre, rubro };
     if (sbClient && sbUser) {
-      const { data } = await sbClient.from("proveedores").insert({ user_id: sbUser.id, ...entry, id: undefined }).select().single();
+      const { data } = await sbClient.from("proveedores").insert({ user_id: sbUser.id, nombre, rubro }).select().single();
       if (data) entry.id = data.id;
     }
     state.proveedores.push(entry);
@@ -653,73 +709,29 @@
     toast(`Proveedor agregado: ${nombre}`);
   });
 
-  // New pendiente
-  document.getElementById("btn-new-pend").addEventListener("click", () => {
-    if (!state.proveedores.length) { toast("Primero cargá al menos un proveedor."); return; }
-    document.getElementById("form-pend").reset();
-    document.getElementById("modal-pend").hidden = false;
-  });
-  document.getElementById("form-pend").addEventListener("submit", async (e) => {
-    e.preventDefault();
-    const provId = document.getElementById("pd-prov").value;
-    const prov = state.proveedores.find((p) => p.id === provId);
-    const concepto = document.getElementById("pd-concepto").value.trim();
-    const monto = parseFloat(document.getElementById("pd-monto").value);
-    const fecha_vto = document.getElementById("pd-vto").value || null;
-    if (!prov || !concepto || !monto || monto <= 0) { toast("Completá proveedor, concepto e importe."); return; }
-    const entry = {
-      id: `pd${Date.now()}`,
-      proveedor_id: provId,
-      proveedor_nombre: prov.nombre,
-      concepto,
-      monto,
-      fecha_vto: fecha_vto || "",
-      estado: "pendiente",
-      operador_nombre: currentOp,
-    };
-    if (sbClient && sbUser) {
-      const { data } = await sbClient.from("pendientes_pago").insert({
-        user_id: sbUser.id, proveedor_id: provId, proveedor_nombre: prov.nombre,
-        concepto, monto, fecha_vto, estado: "pendiente", operador_nombre: currentOp,
-      }).select().single();
-      if (data) entry.id = data.id;
-    }
-    state.pendientes.unshift(entry);
-    saveLocal();
-    document.getElementById("modal-pend").hidden = true;
-    renderAll();
-    toast(`Agregado para pagar: ${prov.nombre} (${fmtARS(monto)})`);
-  });
-
-  // Close day (save sobrante snapshot)
+  // Cerrar día (guarda sobrante en efectivo)
   const cerrarDia = async () => {
-    const fecha = todayIso();
-    const d = calcDay(fecha);
+    const c = calcCaja();
     const cierre = {
       id: `c${Date.now()}`,
-      fecha,
-      saldo_inicial_efvo: d.saldoIniEfvo,
-      saldo_inicial_bip: d.saldoIniBip,
-      retiros_efvo: d.retirosEfvo,
-      ingresos_bip: d.ingresosBip,
-      pagos_efvo: d.pagosEfvo,
-      pagos_bip: d.pagosBip,
-      reservado_efvo: d.reservadoEfvo,
-      sobrante_efvo: d.dispEfvo,
-      sobrante_bip: d.dispBip,
+      fecha: c.today,
+      saldo_inicial_efvo: c.sobranteAyer,
+      retiros_efvo: c.dejadoHoy,
+      pagos_efvo: c.pagadoEfvoHoy,
+      pagos_bip: 0,
+      sobrante_efvo: c.disponible,
+      sobrante_bip: 0,
       operador_nombre: currentOp,
-      nota: "",
     };
-    const idx = state.cierres.findIndex((c) => c.fecha === fecha);
+    const idx = state.cierres.findIndex((x) => x.fecha === c.today);
     if (idx >= 0) state.cierres[idx] = cierre;
     else state.cierres.unshift(cierre);
-
     if (sbClient && sbUser) {
       await sbClient.from("cierres_diarios").upsert({ user_id: sbUser.id, ...cierre, id: undefined }, { onConflict: "user_id,fecha" });
     }
     saveLocal();
     renderAll();
-    toast(`Día cerrado · Sobrante guardado: ${fmtARS(d.dispTotal)}`);
+    toast(`Día cerrado · Sobrante p/ mañana: ${fmtARS(c.disponible)}`);
   };
   document.getElementById("btn-cerrar-dia").addEventListener("click", cerrarDia);
   document.getElementById("btn-cerrar-dia-2").addEventListener("click", cerrarDia);
@@ -747,10 +759,7 @@
     e.preventDefault();
     const pin = document.getElementById("pin-input").value.trim();
     const op = state.operadores.find((o) => o.nombre === pickedOpName);
-    if (!op || op.pin_hash !== simpleHash(pin)) {
-      toast("PIN incorrecto (demo: Richard 1234 · Ana 0000)");
-      return;
-    }
+    if (!op || op.pin_hash !== simpleHash(pin)) { toast("PIN incorrecto (demo: Richard 1234 · Ana 0000)"); return; }
     currentOp = op.nombre;
     saveLocal();
     document.getElementById("modal-pin").hidden = true;
@@ -767,7 +776,7 @@
     e.preventDefault();
     const nombre = document.getElementById("op-nombre").value.trim();
     const pin = document.getElementById("op-pin").value.trim();
-    if (!nombre || !/^\d{4}$/.test(pin)) { toast("Ingresá nombre y un PIN de exactamente 4 dígitos."); return; }
+    if (!nombre || !/^\d{4}$/.test(pin)) { toast("Nombre y PIN de 4 dígitos."); return; }
     const entry = { id: `op${Date.now()}`, nombre, pin_hash: simpleHash(pin), rol: "operador" };
     if (sbClient && sbUser) {
       const { data } = await sbClient.from("operadores").insert({ user_id: sbUser.id, nombre, pin_hash: entry.pin_hash, rol: "operador" }).select().single();
@@ -780,18 +789,10 @@
     toast(`Operador agregado: ${nombre}`);
   });
 
-  // Filters & toggles
+  // Filters
   document.getElementById("prov-search").addEventListener("input", renderProveedores);
   document.getElementById("hist-search").addEventListener("input", renderHistorial);
   document.getElementById("hist-filter-tipo").addEventListener("change", renderHistorial);
-  document.getElementById("hist-filter-medio").addEventListener("change", renderHistorial);
-  document.getElementById("pend-toggle").addEventListener("click", (e) => {
-    const b = e.target.closest("[data-pend-mode]");
-    if (!b) return;
-    pendMode = b.dataset.pendMode;
-    document.querySelectorAll("#pend-toggle button").forEach((x) => x.classList.toggle("active", x === b));
-    renderPendientes();
-  });
 
   // Cloud auth modal
   document.getElementById("btn-auth-modal").addEventListener("click", () => {
@@ -814,14 +815,13 @@
     if (!sbClient) return;
     const email = document.getElementById("auth-email").value.trim();
     const password = document.getElementById("auth-pass").value;
-    if (!email || password.length < 6) { document.getElementById("auth-msg").textContent = "Ingresá un email y contraseña de al menos 6 caracteres."; return; }
+    if (!email || password.length < 6) { document.getElementById("auth-msg").textContent = "Email y contraseña de al menos 6 caracteres."; return; }
     const { error } = await sbClient.auth.signUp({ email, password });
     if (error) { document.getElementById("auth-msg").textContent = error.message; return; }
     document.getElementById("auth-msg").style.color = "#0F766E";
     document.getElementById("auth-msg").textContent = "Cuenta creada. Revisá tu mail o iniciá sesión.";
   });
 
-  // Check active session on boot
   renderAll();
   if (sbClient) {
     sbClient.auth.getSession().then(({ data }) => {
