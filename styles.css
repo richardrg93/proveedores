@@ -638,7 +638,21 @@ details[open] > summary.grp-head .grp-head-left::before { transform: rotate(45de
   .main-col { margin-left: 0; }
   .menu-btn { display: inline-flex; }
   .content { padding: 14px 12px 84px; }
-  .topbar { padding: 10px 12px; }
+  .topbar { padding: 10px 12px; gap: 8px; }
+  .topbar-left { flex: 1; min-width: 0; overflow: hidden; }
+  .topbar-title { font-size: 16px; overflow: hidden; text-overflow: ellipsis; }
+  .topbar-sub { display: none; }
+  .topbar-right { flex-shrink: 0; gap: 6px; }
+  .top-pill { padding: 6px 10px; font-size: 12px; }
+  #top-auth-lbl { display: none; }
+  .kpi-val { font-size: 20px; }
+  .kpi-sub { white-space: normal; line-height: 1.25; }
+  .kpi-sub-strip { display: grid; grid-template-columns: 1fr; gap: 8px; }
+  .kpi-mini-pill { justify-content: space-between; width: 100%; }
+  .quick-actions-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .qa-btn { padding: 10px 8px; font-size: 12.5px; }
+  .grp-row { flex-wrap: wrap; gap: 8px; }
+  .grp-row-right { margin-left: auto; }
   .form-grid { grid-template-columns: 1fr; }
   .bottom-nav {
     position: fixed;
