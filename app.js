@@ -158,6 +158,9 @@
     const transfPend = state.pendientes
       .filter((p) => p.estado === "reservado")
       .reduce((s, p) => s + Number(p.monto || 0), 0);
+    const indefTotal = state.pendientes
+      .filter((p) => p.estado === "pendiente" && !p.fecha_vto)
+      .reduce((s, p) => s + Number(p.monto || 0), 0);
 
     const diffManana = disponible - paraHoy - paraManana;
 
@@ -171,6 +174,7 @@
       paraHoy,
       paraManana,
       transfPend,
+      indefTotal,
       diffManana,
       aportesHoy: todayMovs.filter((m) => m.tipo === "retiro").sort((a, b) => String(b.created_at || "").localeCompare(String(a.created_at || ""))),
     };
@@ -211,26 +215,39 @@
     const c = calcCaja();
     document.getElementById("hoy-kpis").innerHTML = `
       <div class="kpi mint">
-        <div class="kpi-lbl">Plata dejada disponible</div>
+        <div class="kpi-lbl">Plata en caja fuerte</div>
         <div class="kpi-val money">${fmtARS(c.disponible)}</div>
         <div class="kpi-sub">Ayer ${fmtARS(c.sobranteAyer)} + Hoy ${fmtARS(c.dejadoHoy)} − Pagado ${fmtARS(c.pagadoEfvoHoy)}</div>
       </div>
+      <div class="kpi danger">
+        <div class="kpi-lbl">A pagar hoy</div>
+        <div class="kpi-val money">${fmtARS(c.paraHoy)}</div>
+        <div class="kpi-sub">Incluye vencidos pendientes</div>
+      </div>
       <div class="kpi amber">
-        <div class="kpi-lbl">Aprox. mañana (+ hoy)</div>
-        <div class="kpi-val money">${fmtARS(c.paraHoy + c.paraManana)}</div>
-        <div class="kpi-sub">Hoy ${fmtARS(c.paraHoy)} · Mañana ${fmtARS(c.paraManana)}</div>
+        <div class="kpi-lbl">A pagar mañana</div>
+        <div class="kpi-val money">${fmtARS(c.paraManana)}</div>
+        <div class="kpi-sub">Total aproximado agendado</div>
       </div>
       <div class="kpi ${c.diffManana < 0 ? "danger" : "navy"}">
-        <div class="kpi-lbl">${c.diffManana < 0 ? "Falta dejar aprox." : "Sobra aprox."}</div>
+        <div class="kpi-lbl">${c.diffManana < 0 ? "Falta dejar" : "Sobra estimado"}</div>
         <div class="kpi-val money">${fmtARS(Math.abs(c.diffManana))}</div>
-        <div class="kpi-sub">Comparando caja vs. agenda</div>
-      </div>
-      <div class="kpi">
-        <div class="kpi-lbl">Transf. pendientes</div>
-        <div class="kpi-val money">${fmtARS(c.transfPend)}</div>
-        <div class="kpi-sub">Pendientes de confirmar</div>
+        <div class="kpi-sub">Caja fuerte vs. hoy + mañana</div>
       </div>
     `;
+    const subStrip = document.getElementById("hoy-sub-strip");
+    if (subStrip) {
+      subStrip.innerHTML = `
+        <button type="button" class="kpi-mini-pill" data-view="transferencias">
+          <span>Transferencias pendientes:</span>
+          <strong class="money">${fmtARS(c.transfPend)}</strong>
+        </button>
+        <div class="kpi-mini-pill" style="cursor:default">
+          <span>Sin fecha (indefinido):</span>
+          <strong class="money">${fmtARS(c.indefTotal)}</strong>
+        </div>
+      `;
+    }
 
     // Aportes dejados hoy
     document.getElementById("hoy-aportes").innerHTML = c.aportesHoy.length
