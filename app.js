@@ -547,6 +547,31 @@
     document.getElementById("sidebar-scrim").classList.remove("open");
   };
 
+  // Anti-doble-clic lock + awaited Supabase delete helper
+  const busyKeys = new Set();
+  const isUuid = (id) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(id || ""));
+  const runLocked = async (key, btn, busyText, fn) => {
+    if (busyKeys.has(key)) return;
+    busyKeys.add(key);
+    const prevTxt = btn ? btn.textContent : "";
+    if (btn) { btn.disabled = true; if (busyText) btn.textContent = busyText; }
+    try {
+      return await fn();
+    } finally {
+      busyKeys.delete(key);
+      if (btn) { btn.disabled = false; if (busyText) btn.textContent = prevTxt; }
+    }
+  };
+  const sbDelete = async (table, id) => {
+    if (!sbClient || !sbUser || !isUuid(id)) return true;
+    const { error } = await sbClient.from(table).delete().eq("id", id);
+    if (error) {
+      toast(`No se pudo eliminar en la nube: ${error.message}`);
+      return false;
+    }
+    return true;
+  };
+
   // Modals & ABM Actions
   let activePendId = null;
   let editingMovId = null;
@@ -563,9 +588,13 @@
   };
   document.getElementById("confirm-ok").addEventListener("click", async () => {
     const fn = confirmCallback;
-    confirmCallback = null;
-    document.getElementById("modal-confirm").hidden = true;
-    if (fn) await fn();
+    const okBtn = document.getElementById("confirm-ok");
+    if (!fn) { document.getElementById("modal-confirm").hidden = true; return; }
+    await runLocked("confirm", okBtn, "Eliminando…", async () => {
+      confirmCallback = null;
+      await fn();
+      document.getElementById("modal-confirm").hidden = true;
+    });
   });
 
   const openResolver = (pendId) => {
@@ -715,9 +744,9 @@
       const id = delPend.dataset.delPend;
       const p = state.pendientes.find((x) => x.id === id);
       if (!p) return;
-      openConfirm("Eliminar pendiente", `¿Querés eliminar "${p.proveedor_nombre}" (${fmtARS(p.monto)})?`, () => {
+      openConfirm("Eliminar pendiente", `¿Querés eliminar "${p.proveedor_nombre}" (${fmtARS(p.monto)})?`, async () => {
+        if (!(await sbDelete("pendientes_pago", id))) return;
         state.pendientes = state.pendientes.filter((x) => x.id !== id);
-        if (sbClient && sbUser) sbClient.from("pendientes_pago").delete().eq("id", id);
         saveLocal(); renderAll(); toast("Pendiente eliminado");
       });
       return;
@@ -728,9 +757,9 @@
       const id = delMov.dataset.delMov;
       const m = state.movimientos.find((x) => x.id === id);
       if (!m) return;
-      openConfirm("Eliminar movimiento", `¿Querés eliminar "${m.proveedor_nombre || m.concepto || "Movimiento"}" (${fmtARS(m.monto)})?`, () => {
+      openConfirm("Eliminar movimiento", `¿Querés eliminar "${m.proveedor_nombre || m.concepto || "Movimiento"}" (${fmtARS(m.monto)})?`, async () => {
+        if (!(await sbDelete("movimientos_caja", id))) return;
         state.movimientos = state.movimientos.filter((x) => x.id !== id);
-        if (sbClient && sbUser) sbClient.from("movimientos_caja").delete().eq("id", id);
         saveLocal(); renderAll(); toast("Movimiento eliminado");
       });
       return;
@@ -741,9 +770,9 @@
       const id = delProv.dataset.delProv;
       const p = state.proveedores.find((x) => x.id === id);
       if (!p) return;
-      openConfirm("Eliminar proveedor", `¿Querés eliminar a "${p.nombre}"?`, () => {
+      openConfirm("Eliminar proveedor", `¿Querés eliminar a "${p.nombre}"?`, async () => {
+        if (!(await sbDelete("proveedores", id))) return;
         state.proveedores = state.proveedores.filter((x) => x.id !== id);
-        if (sbClient && sbUser) sbClient.from("proveedores").delete().eq("id", id);
         saveLocal(); renderAll(); toast("Proveedor eliminado");
       });
       return;
@@ -754,9 +783,9 @@
       const id = delOp.dataset.delOp;
       const o = state.operadores.find((x) => x.id === id);
       if (!o) return;
-      openConfirm("Eliminar operador", `¿Querés eliminar al operador "${o.nombre}"?`, () => {
+      openConfirm("Eliminar operador", `¿Querés eliminar al operador "${o.nombre}"?`, async () => {
+        if (!(await sbDelete("operadores", id))) return;
         state.operadores = state.operadores.filter((x) => x.id !== id);
-        if (sbClient && sbUser) sbClient.from("operadores").delete().eq("id", id);
         saveLocal(); renderAll(); toast("Operador eliminado");
       });
     }
@@ -785,40 +814,47 @@
     const monto = parseFloat(document.getElementById("dej-monto").value);
     if (!monto || monto <= 0) { toast("Ingresá un monto mayor a 0."); return; }
     const concepto = document.getElementById("dej-nota").value.trim() || "Plata dejada en caja";
-    if (editingMovId) {
-      const m = state.movimientos.find((x) => x.id === editingMovId);
-      if (m) {
-        m.monto = monto;
-        m.concepto = concepto;
-        if (sbClient && sbUser) await sbClient.from("movimientos_caja").update({ monto, concepto }).eq("id", m.id);
+    const btn = e.currentTarget.querySelector('button[type="submit"]');
+    await runLocked("form-dejar", btn, "Guardando…", async () => {
+      if (editingMovId) {
+        const m = state.movimientos.find((x) => x.id === editingMovId);
+        if (m) {
+          if (sbClient && sbUser && isUuid(m.id)) {
+            const { error } = await sbClient.from("movimientos_caja").update({ monto, concepto }).eq("id", m.id);
+            if (error) { toast(`Error al actualizar: ${error.message}`); return; }
+          }
+          m.monto = monto;
+          m.concepto = concepto;
+        }
+        editingMovId = null;
+        toast(`Movimiento actualizado (${fmtARS(monto)})`);
+      } else {
+        const entry = {
+          id: `m${Date.now()}`,
+          fecha: todayIso(),
+          tipo: "retiro",
+          medio: "efectivo",
+          monto,
+          proveedor_nombre: "",
+          concepto,
+          operador_nombre: currentOp,
+          created_at: new Date().toISOString(),
+        };
+        if (sbClient && sbUser) {
+          const { data, error } = await sbClient.from("movimientos_caja").insert({
+            user_id: sbUser.id, fecha: entry.fecha, tipo: "retiro", medio: "efectivo",
+            monto, concepto, operador_nombre: currentOp,
+          }).select().single();
+          if (error) { toast(`Error al guardar: ${error.message}`); return; }
+          if (data) entry.id = data.id;
+        }
+        state.movimientos.push(entry);
+        toast(`Sumado a caja: +${fmtARS(monto)}`);
       }
-      editingMovId = null;
-      toast(`Movimiento actualizado (${fmtARS(monto)})`);
-    } else {
-      const entry = {
-        id: `m${Date.now()}`,
-        fecha: todayIso(),
-        tipo: "retiro",
-        medio: "efectivo",
-        monto,
-        proveedor_nombre: "",
-        concepto,
-        operador_nombre: currentOp,
-        created_at: new Date().toISOString(),
-      };
-      if (sbClient && sbUser) {
-        const { data } = await sbClient.from("movimientos_caja").insert({
-          user_id: sbUser.id, fecha: entry.fecha, tipo: "retiro", medio: "efectivo",
-          monto, concepto, operador_nombre: currentOp,
-        }).select().single();
-        if (data) entry.id = data.id;
-      }
-      state.movimientos.push(entry);
-      toast(`Sumado a caja: +${fmtARS(monto)}`);
-    }
-    saveLocal();
-    document.getElementById("modal-dejar").hidden = true;
-    renderAll();
+      saveLocal();
+      document.getElementById("modal-dejar").hidden = true;
+      renderAll();
+    });
   });
 
   // Quick button: Anotar proveedor (Alta / Modificación + crear proveedor al vuelo)
@@ -838,66 +874,70 @@
   document.getElementById("form-pend").addEventListener("submit", async (e) => {
     e.preventDefault();
     const typedName = pdSearch.value.trim();
-    let provId = pdHidden.value;
-    let prov = state.proveedores.find((p) => p.id === provId) || state.proveedores.find((p) => p.nombre.toLowerCase() === typedName.toLowerCase());
     const monto = parseFloat(document.getElementById("pd-monto").value);
     const cuando = document.getElementById("pd-cuando").value;
     if (!typedName || !monto || monto <= 0) { toast("Escribí un proveedor e ingresá un monto."); return; }
-
-    // Si el proveedor no existe todavía, lo crea automáticamente al guardar
-    if (!prov) {
-      const rubro = pdNewRubro.value.trim();
-      prov = { id: `p${Date.now()}`, nombre: typedName, rubro };
-      if (sbClient && sbUser) {
-        const { data } = await sbClient.from("proveedores").insert({ user_id: sbUser.id, nombre: typedName, rubro }).select().single();
-        if (data) prov.id = data.id;
-      }
-      state.proveedores.push(prov);
-      toast(`Proveedor creado: ${typedName}`);
-    }
-    provId = prov.id;
-    const fecha_vto = cuando === "hoy" ? todayIso() : cuando === "manana" ? tomorrowIso() : cuando === "fecha" ? (document.getElementById("pd-vto").value || null) : null;
-    if (editingPendId) {
-      const p = state.pendientes.find((x) => x.id === editingPendId);
-      if (p) {
-        p.proveedor_id = provId;
-        p.proveedor_nombre = prov.nombre;
-        p.concepto = prov.rubro || "Pedido";
-        p.monto = monto;
-        p.fecha_vto = fecha_vto || "";
+    const btn = e.currentTarget.querySelector('button[type="submit"]');
+    await runLocked("form-pend", btn, "Guardando…", async () => {
+      let provId = pdHidden.value;
+      let prov = state.proveedores.find((p) => p.id === provId) || state.proveedores.find((p) => p.nombre.toLowerCase() === typedName.toLowerCase());
+      if (!prov) {
+        const rubro = pdNewRubro.value.trim();
+        prov = { id: `p${Date.now()}`, nombre: typedName, rubro };
         if (sbClient && sbUser) {
-          await sbClient.from("pendientes_pago").update({
-            proveedor_id: provId, proveedor_nombre: prov.nombre, concepto: p.concepto, monto, fecha_vto,
-          }).eq("id", p.id);
+          const { data, error } = await sbClient.from("proveedores").insert({ user_id: sbUser.id, nombre: typedName, rubro }).select().single();
+          if (error) { toast(`Error al crear proveedor: ${error.message}`); return; }
+          if (data) prov.id = data.id;
         }
+        state.proveedores.push(prov);
       }
-      editingPendId = null;
-      toast(`Actualizado: ${prov.nombre} (${fmtARS(monto)})`);
-    } else {
-      const entry = {
-        id: `pd${Date.now()}`,
-        proveedor_id: provId,
-        proveedor_nombre: prov.nombre,
-        concepto: prov.rubro || "Pedido",
-        monto,
-        fecha_vto: fecha_vto || "",
-        estado: "pendiente",
-        pagado_medio: null,
-        operador_nombre: currentOp,
-      };
-      if (sbClient && sbUser) {
-        const { data } = await sbClient.from("pendientes_pago").insert({
-          user_id: sbUser.id, proveedor_id: provId, proveedor_nombre: prov.nombre,
-          concepto: entry.concepto, monto, fecha_vto, estado: "pendiente", operador_nombre: currentOp,
-        }).select().single();
-        if (data) entry.id = data.id;
+      provId = prov.id;
+      const fecha_vto = cuando === "hoy" ? todayIso() : cuando === "manana" ? tomorrowIso() : cuando === "fecha" ? (document.getElementById("pd-vto").value || null) : null;
+      if (editingPendId) {
+        const p = state.pendientes.find((x) => x.id === editingPendId);
+        if (p) {
+          const concepto = prov.rubro || "Pedido";
+          if (sbClient && sbUser && isUuid(p.id)) {
+            const { error } = await sbClient.from("pendientes_pago").update({
+              proveedor_id: provId, proveedor_nombre: prov.nombre, concepto, monto, fecha_vto,
+            }).eq("id", p.id);
+            if (error) { toast(`Error al actualizar: ${error.message}`); return; }
+          }
+          p.proveedor_id = provId;
+          p.proveedor_nombre = prov.nombre;
+          p.concepto = concepto;
+          p.monto = monto;
+          p.fecha_vto = fecha_vto || "";
+        }
+        editingPendId = null;
+        toast(`Actualizado: ${prov.nombre} (${fmtARS(monto)})`);
+      } else {
+        const entry = {
+          id: `pd${Date.now()}`,
+          proveedor_id: provId,
+          proveedor_nombre: prov.nombre,
+          concepto: prov.rubro || "Pedido",
+          monto,
+          fecha_vto: fecha_vto || "",
+          estado: "pendiente",
+          pagado_medio: null,
+          operador_nombre: currentOp,
+        };
+        if (sbClient && sbUser) {
+          const { data, error } = await sbClient.from("pendientes_pago").insert({
+            user_id: sbUser.id, proveedor_id: provId, proveedor_nombre: prov.nombre,
+            concepto: entry.concepto, monto, fecha_vto, estado: "pendiente", operador_nombre: currentOp,
+          }).select().single();
+          if (error) { toast(`Error al guardar: ${error.message}`); return; }
+          if (data) entry.id = data.id;
+        }
+        state.pendientes.unshift(entry);
+        toast(`Anotado: ${prov.nombre} (${fmtARS(monto)})`);
       }
-      state.pendientes.unshift(entry);
-      toast(`Anotado: ${prov.nombre} (${fmtARS(monto)})`);
-    }
-    saveLocal();
-    document.getElementById("modal-pend").hidden = true;
-    renderAll();
+      saveLocal();
+      document.getElementById("modal-pend").hidden = true;
+      renderAll();
+    });
   });
 
   // Resolver llegada proveedor
@@ -906,50 +946,57 @@
     const p = state.pendientes.find((x) => x.id === activePendId);
     if (!p) return;
     const act = document.getElementById("res-accion").value;
-    if (act === "pagado_efvo") {
-      const monto = parseFloat(document.getElementById("res-monto").value);
-      if (!monto || monto <= 0) { toast("Ingresá el monto exacto."); return; }
-      p.monto = monto;
-      p.estado = "pagado";
-      p.pagado_medio = "efectivo";
-      const mov = {
-        id: `m${Date.now()}`, fecha: todayIso(), tipo: "pago", medio: "efectivo",
-        monto, proveedor_id: p.proveedor_id, proveedor_nombre: p.proveedor_nombre,
-        pendiente_id: p.id, concepto: "Pagado en efectivo", operador_nombre: currentOp,
-        created_at: new Date().toISOString(),
-      };
-      if (sbClient && sbUser) {
-        await sbClient.from("pendientes_pago").update({ monto, estado: "pagado", pagado_fecha: todayIso(), pagado_medio: "efectivo" }).eq("id", p.id);
-        const { data } = await sbClient.from("movimientos_caja").insert({
-          user_id: sbUser.id, fecha: mov.fecha, tipo: "pago", medio: "efectivo",
+    const btn = e.currentTarget.querySelector('button[type="submit"]');
+    await runLocked("form-resolver", btn, "Guardando…", async () => {
+      if (act === "pagado_efvo") {
+        const monto = parseFloat(document.getElementById("res-monto").value);
+        if (!monto || monto <= 0) { toast("Ingresá el monto exacto."); return; }
+        const mov = {
+          id: `m${Date.now()}`, fecha: todayIso(), tipo: "pago", medio: "efectivo",
           monto, proveedor_id: p.proveedor_id, proveedor_nombre: p.proveedor_nombre,
-          pendiente_id: p.id, concepto: mov.concepto, operador_nombre: currentOp,
-        }).select().single();
-        if (data) mov.id = data.id;
+          pendiente_id: p.id, concepto: "Pagado en efectivo", operador_nombre: currentOp,
+          created_at: new Date().toISOString(),
+        };
+        if (sbClient && sbUser) {
+          const r1 = await sbClient.from("pendientes_pago").update({ monto, estado: "pagado", pagado_fecha: todayIso(), pagado_medio: "efectivo" }).eq("id", p.id);
+          if (r1.error) { toast(`Error al actualizar: ${r1.error.message}`); return; }
+          const r2 = await sbClient.from("movimientos_caja").insert({
+            user_id: sbUser.id, fecha: mov.fecha, tipo: "pago", medio: "efectivo",
+            monto, proveedor_id: p.proveedor_id, proveedor_nombre: p.proveedor_nombre,
+            pendiente_id: p.id, concepto: mov.concepto, operador_nombre: currentOp,
+          }).select().single();
+          if (r2.error) { toast(`Error al registrar pago: ${r2.error.message}`); return; }
+          if (r2.data) mov.id = r2.data.id;
+        }
+        p.monto = monto;
+        p.estado = "pagado";
+        p.pagado_medio = "efectivo";
+        state.movimientos.push(mov);
+        toast(`Pagado en efvo: ${p.proveedor_nombre} (${fmtARS(monto)})`);
+      } else if (act === "transferencia_pend") {
+        const monto = parseFloat(document.getElementById("res-monto").value);
+        if (!monto || monto <= 0) { toast("Ingresá el monto exacto."); return; }
+        if (sbClient && sbUser) {
+          const { error } = await sbClient.from("pendientes_pago").update({ monto, estado: "reservado", pagado_medio: "bip" }).eq("id", p.id);
+          if (error) { toast(`Error al actualizar: ${error.message}`); return; }
+        }
+        p.monto = monto;
+        p.estado = "reservado";
+        p.pagado_medio = "bip";
+        toast(`Pasado a Transferencias pendientes: ${p.proveedor_nombre}`);
+      } else {
+        const newDate = act === "posponer_manana" ? tomorrowIso() : act === "posponer_fecha" ? (document.getElementById("res-fecha").value || null) : null;
+        if (sbClient && sbUser) {
+          const { error } = await sbClient.from("pendientes_pago").update({ fecha_vto: newDate }).eq("id", p.id);
+          if (error) { toast(`Error al posponer: ${error.message}`); return; }
+        }
+        p.fecha_vto = newDate || "";
+        toast(newDate ? `Pospuesto al ${isoToDmy(newDate)}` : "Pasado a indefinido (sin fecha)");
       }
-      state.movimientos.push(mov);
-      toast(`Pagado en efvo: ${p.proveedor_nombre} (${fmtARS(monto)})`);
-    } else if (act === "transferencia_pend") {
-      const monto = parseFloat(document.getElementById("res-monto").value);
-      if (!monto || monto <= 0) { toast("Ingresá el monto exacto."); return; }
-      p.monto = monto;
-      p.estado = "reservado";
-      p.pagado_medio = "bip";
-      if (sbClient && sbUser) {
-        await sbClient.from("pendientes_pago").update({ monto, estado: "reservado", pagado_medio: "bip" }).eq("id", p.id);
-      }
-      toast(`Pasado a Transferencias pendientes: ${p.proveedor_nombre}`);
-    } else {
-      const newDate = act === "posponer_manana" ? tomorrowIso() : act === "posponer_fecha" ? (document.getElementById("res-fecha").value || null) : null;
-      p.fecha_vto = newDate || "";
-      if (sbClient && sbUser) {
-        await sbClient.from("pendientes_pago").update({ fecha_vto: newDate }).eq("id", p.id);
-      }
-      toast(newDate ? `Pospuesto al ${isoToDmy(newDate)}` : "Pasado a indefinido (sin fecha)");
-    }
-    saveLocal();
-    document.getElementById("modal-resolver").hidden = true;
-    renderAll();
+      saveLocal();
+      document.getElementById("modal-resolver").hidden = true;
+      renderAll();
+    });
   });
 
   // Proveedor ABM (Nombre + Rubro)
@@ -965,27 +1012,34 @@
     const nombre = document.getElementById("p-nombre").value.trim();
     const rubro = document.getElementById("p-rubro").value.trim();
     if (!nombre) { toast("Ingresá el nombre."); return; }
-    if (editingProvId) {
-      const p = state.proveedores.find((x) => x.id === editingProvId);
-      if (p) {
-        p.nombre = nombre;
-        p.rubro = rubro;
-        if (sbClient && sbUser) await sbClient.from("proveedores").update({ nombre, rubro }).eq("id", p.id);
+    const btn = e.currentTarget.querySelector('button[type="submit"]');
+    await runLocked("form-prov", btn, "Guardando…", async () => {
+      if (editingProvId) {
+        const p = state.proveedores.find((x) => x.id === editingProvId);
+        if (p) {
+          if (sbClient && sbUser && isUuid(p.id)) {
+            const { error } = await sbClient.from("proveedores").update({ nombre, rubro }).eq("id", p.id);
+            if (error) { toast(`Error al actualizar: ${error.message}`); return; }
+          }
+          p.nombre = nombre;
+          p.rubro = rubro;
+        }
+        editingProvId = null;
+        toast(`Proveedor actualizado: ${nombre}`);
+      } else {
+        const entry = { id: `p${Date.now()}`, nombre, rubro };
+        if (sbClient && sbUser) {
+          const { data, error } = await sbClient.from("proveedores").insert({ user_id: sbUser.id, nombre, rubro }).select().single();
+          if (error) { toast(`Error al guardar: ${error.message}`); return; }
+          if (data) entry.id = data.id;
+        }
+        state.proveedores.push(entry);
+        toast(`Proveedor agregado: ${nombre}`);
       }
-      editingProvId = null;
-      toast(`Proveedor actualizado: ${nombre}`);
-    } else {
-      const entry = { id: `p${Date.now()}`, nombre, rubro };
-      if (sbClient && sbUser) {
-        const { data } = await sbClient.from("proveedores").insert({ user_id: sbUser.id, nombre, rubro }).select().single();
-        if (data) entry.id = data.id;
-      }
-      state.proveedores.push(entry);
-      toast(`Proveedor agregado: ${nombre}`);
-    }
-    saveLocal();
-    document.getElementById("modal-prov").hidden = true;
-    renderAll();
+      saveLocal();
+      document.getElementById("modal-prov").hidden = true;
+      renderAll();
+    });
   });
 
   // Cerrar día (guarda sobrante en efectivo)
