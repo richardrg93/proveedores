@@ -300,6 +300,43 @@ h1, h2, h3, .kpi-val, .money { font-family: "Space Grotesk", "Nunito", sans-seri
 .input-invalid { border-color: #DC2626 !important; }
 .field-err { font-size: 11.5px; font-weight: 700; color: #DC2626; margin-top: 2px; }
 
+/* Autocomplete dropdown */
+.ac-list {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  z-index: 60;
+  margin-top: 4px;
+  max-height: 210px;
+  overflow-y: auto;
+  background: #FFFFFF;
+  border-radius: 10px;
+  box-shadow: var(--shadow-lg);
+  border: 1px solid var(--border);
+}
+.ac-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 9px 12px;
+  border: 0;
+  border-bottom: 1px solid var(--border);
+  background: #FFFFFF;
+  color: var(--text);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+}
+.ac-item:last-child { border-bottom: 0; }
+.ac-item:hover { background: rgba(36, 150, 167, 0.12); }
+.ac-item.create { color: var(--teal-dark); background: var(--surface-2); }
+.ac-item.create:hover { background: rgba(36, 150, 167, 0.18); }
+
 /* View toggle */
 .view-toggle {
   display: inline-flex;

@@ -410,8 +410,95 @@
       </div>`).join("")}</div>`;
   };
 
+  // Autocomplete helpers for proveedor input in modal-pend
+  const pdSearch = document.getElementById("pd-prov-search");
+  const pdHidden = document.getElementById("pd-prov");
+  const pdAcList = document.getElementById("pd-ac-list");
+  const pdNewRubroWrap = document.getElementById("pd-new-rubro-wrap");
+  const pdNewRubro = document.getElementById("pd-new-rubro");
+
+  const setPdProv = (prov) => {
+    if (prov) {
+      pdHidden.value = prov.id;
+      pdSearch.value = prov.nombre;
+      pdNewRubroWrap.hidden = true;
+      pdNewRubro.value = "";
+    } else {
+      pdHidden.value = "";
+      pdSearch.value = "";
+      pdNewRubroWrap.hidden = true;
+      pdNewRubro.value = "";
+    }
+    pdAcList.hidden = true;
+  };
+
+  const renderPdAc = () => {
+    const q = pdSearch.value.trim();
+    const ql = q.toLowerCase();
+    const matches = state.proveedores.filter(
+      (p) => !ql || `${p.nombre} ${p.rubro || ""}`.toLowerCase().includes(ql)
+    );
+    const hasExact = q && state.proveedores.some((p) => p.nombre.toLowerCase() === ql);
+
+    let html = matches
+      .slice(0, 8)
+      .map(
+        (p) => `<button type="button" class="ac-item" data-ac-id="${esc(p.id)}">
+          <span>${esc(p.nombre)}</span>
+          ${p.rubro ? `<span class="pill neutral">${esc(p.rubro)}</span>` : ""}
+        </button>`
+      )
+      .join("");
+
+    if (q && !hasExact) {
+      html += `<button type="button" class="ac-item create" data-ac-create="1">
+        <span>+ Crear proveedor "${esc(q)}"</span>
+        <span class="pill info">Nuevo</span>
+      </button>`;
+    }
+
+    if (!html) {
+      html = `<div class="ac-item" style="color:var(--muted);cursor:default">Escribí el nombre para crear uno nuevo</div>`;
+    }
+    pdAcList.innerHTML = html;
+    pdAcList.hidden = false;
+  };
+
+  pdSearch.addEventListener("focus", renderPdAc);
+  pdSearch.addEventListener("input", () => {
+    const ql = pdSearch.value.trim().toLowerCase();
+    const exact = state.proveedores.find((p) => p.nombre.toLowerCase() === ql);
+    pdHidden.value = exact ? exact.id : "";
+    pdNewRubroWrap.hidden = !ql || Boolean(exact);
+    renderPdAc();
+  });
+  pdAcList.addEventListener("mousedown", (e) => {
+    const item = e.target.closest("[data-ac-id]");
+    if (item) {
+      e.preventDefault();
+      const prov = state.proveedores.find((p) => p.id === item.dataset.acId);
+      if (prov) setPdProv(prov);
+      return;
+    }
+    const createBtn = e.target.closest("[data-ac-create]");
+    if (createBtn) {
+      e.preventDefault();
+      pdHidden.value = "";
+      pdNewRubroWrap.hidden = false;
+      pdAcList.hidden = true;
+      setTimeout(() => pdNewRubro.focus(), 20);
+    }
+  });
+  pdSearch.addEventListener("blur", () => {
+    setTimeout(() => { pdAcList.hidden = true; }, 140);
+  });
+
   const fillProvSelect = () => {
-    document.getElementById("pd-prov").innerHTML = state.proveedores.map((p) => `<option value="${esc(p.id)}">${esc(p.nombre)}${p.rubro ? ` (${esc(p.rubro)})` : ""}</option>`).join("");
+    // Keep autocomplete synced when providers change (no native select needed)
+    if (pdHidden.value) {
+      const p = state.proveedores.find((x) => x.id === pdHidden.value);
+      if (p) pdSearch.value = p.nombre;
+    }
   };
 
   const renderAll = () => {
@@ -495,11 +582,15 @@
 
     const qAg = e.target.closest("[data-quick-agendar]");
     if (qAg) {
-      document.getElementById("pd-prov").value = qAg.dataset.quickAgendar;
+      editingPendId = null;
+      document.getElementById("pend-title").textContent = "Anotar proveedor";
+      const prov = state.proveedores.find((p) => p.id === qAg.dataset.quickAgendar);
+      setPdProv(prov || null);
       document.getElementById("pd-monto").value = "";
       document.getElementById("pd-cuando").value = "manana";
       document.getElementById("pd-fecha-wrap").hidden = true;
       document.getElementById("modal-pend").hidden = false;
+      setTimeout(() => document.getElementById("pd-monto").focus(), 40);
       return;
     }
 
@@ -543,7 +634,8 @@
       if (!p) return;
       editingPendId = p.id;
       document.getElementById("pend-title").textContent = "Editar pendiente";
-      document.getElementById("pd-prov").value = p.proveedor_id || "";
+      const prov = state.proveedores.find((x) => x.id === p.proveedor_id);
+      setPdProv(prov || { id: p.proveedor_id || "", nombre: p.proveedor_nombre || "" });
       document.getElementById("pd-monto").value = Number(p.monto || 0).toFixed(2);
       if (!p.fecha_vto) {
         document.getElementById("pd-cuando").value = "indefinido";
@@ -713,26 +805,41 @@
     renderAll();
   });
 
-  // Quick button: Anotar proveedor (Alta / Modificación)
+  // Quick button: Anotar proveedor (Alta / Modificación + crear proveedor al vuelo)
   document.getElementById("btn-agendar-prov").addEventListener("click", () => {
-    if (!state.proveedores.length) { toast("Primero agregá un proveedor."); goView("proveedores"); return; }
     editingPendId = null;
     document.getElementById("pend-title").textContent = "Anotar proveedor";
     document.getElementById("form-pend").reset();
+    setPdProv(null);
     document.getElementById("pd-cuando").value = "manana";
     document.getElementById("pd-fecha-wrap").hidden = true;
     document.getElementById("modal-pend").hidden = false;
+    setTimeout(() => pdSearch.focus(), 40);
   });
   document.getElementById("pd-cuando").addEventListener("change", () => {
     document.getElementById("pd-fecha-wrap").hidden = document.getElementById("pd-cuando").value !== "fecha";
   });
   document.getElementById("form-pend").addEventListener("submit", async (e) => {
     e.preventDefault();
-    const provId = document.getElementById("pd-prov").value;
-    const prov = state.proveedores.find((p) => p.id === provId);
+    const typedName = pdSearch.value.trim();
+    let provId = pdHidden.value;
+    let prov = state.proveedores.find((p) => p.id === provId) || state.proveedores.find((p) => p.nombre.toLowerCase() === typedName.toLowerCase());
     const monto = parseFloat(document.getElementById("pd-monto").value);
     const cuando = document.getElementById("pd-cuando").value;
-    if (!prov || !monto || monto <= 0) { toast("Elegí proveedor e ingresá un monto."); return; }
+    if (!typedName || !monto || monto <= 0) { toast("Escribí un proveedor e ingresá un monto."); return; }
+
+    // Si el proveedor no existe todavía, lo crea automáticamente al guardar
+    if (!prov) {
+      const rubro = pdNewRubro.value.trim();
+      prov = { id: `p${Date.now()}`, nombre: typedName, rubro };
+      if (sbClient && sbUser) {
+        const { data } = await sbClient.from("proveedores").insert({ user_id: sbUser.id, nombre: typedName, rubro }).select().single();
+        if (data) prov.id = data.id;
+      }
+      state.proveedores.push(prov);
+      toast(`Proveedor creado: ${typedName}`);
+    }
+    provId = prov.id;
     const fecha_vto = cuando === "hoy" ? todayIso() : cuando === "manana" ? tomorrowIso() : cuando === "fecha" ? (document.getElementById("pd-vto").value || null) : null;
     if (editingPendId) {
       const p = state.pendientes.find((x) => x.id === editingPendId);
