@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=9" />
+  <link rel="stylesheet" href="styles.css?v=11" />
 </head>
 <body>
   <div class="sidebar-scrim" id="sidebar-scrim"></div>
@@ -70,6 +70,9 @@
           </div>
         </div>
         <div class="topbar-right">
+          <button type="button" class="top-pill icon-only" id="btn-privacy" title="Ocultar / mostrar montos" aria-label="Ocultar montos">
+            <svg class="ico-sm" id="ico-eye" viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+          </button>
           <button type="button" class="top-pill op" id="btn-switch-op">👤 <span id="top-op-name">Richard</span></button>
           <button type="button" class="top-pill" id="btn-auth-modal">☁️ <span id="top-auth-lbl">Conectar nube</span></button>
         </div>
@@ -78,6 +81,14 @@
       <main class="content">
         <!-- VISTA 1: HOY Y MAÑANA -->
         <section class="view" id="view-hoy">
+          <div class="day-bar">
+            <button type="button" class="btn btn-sm" id="btn-day-prev" aria-label="Día anterior">‹</button>
+            <div class="day-bar-center">
+              <input type="date" id="hoy-day-picker" class="input" aria-label="Elegir día" />
+            </div>
+            <button type="button" class="btn btn-sm" id="btn-day-next" aria-label="Día siguiente">›</button>
+            <button type="button" class="btn btn-primary btn-sm" id="btn-day-today" hidden>Hoy</button>
+          </div>
           <div class="kpi-grid" id="hoy-kpis"></div>
           <div class="kpi-sub-strip" id="hoy-sub-strip"></div>
 
@@ -212,7 +223,7 @@
 
       <footer class="app-footer">
         <span><strong>Synaux Proveedores</strong> · Caja y pagos diarios</span>
-        <span>v10 · Efectivo y Transferencias</span>
+        <span>v11 · Efectivo y Transferencias</span>
       </footer>
     </div>
   </div>
@@ -443,6 +454,6 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.8/dist/umd/supabase.min.js"></script>
   <script src="supabase-config.js?v=3"></script>
   <script src="datepicker.js?v=3"></script>
-  <script src="app.js?v=10"></script>
+  <script src="app.js?v=11"></script>
 </body>
 </html>

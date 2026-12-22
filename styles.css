@@ -152,6 +152,31 @@ h1, h2, h3, .kpi-val, .money { font-family: "Space Grotesk", "Nunito", sans-seri
 .top-pill:hover { background: var(--surface-2); }
 .top-pill.op { background: var(--navy); color: #FFFFFF; }
 .top-pill.op:hover { opacity: 0.92; }
+.top-pill.icon-only { padding: 7px 9px; }
+
+/* Privacy blur mode (oculta todos los montos $) */
+body.privacy-on .money {
+  filter: blur(7px);
+  user-select: none;
+  pointer-events: none;
+}
+
+/* Day picker toolbar in Dashboard */
+.day-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: nowrap;
+}
+.day-bar-center {
+  width: 170px;
+  flex-shrink: 0;
+}
+.day-bar-center .sy-dp-trigger {
+  font-weight: 800;
+  color: var(--navy);
+  padding: 7px 11px;
+}
 
 /* Content area */
 .content { flex: 1; padding: 22px 24px 36px; max-width: 1180px; width: 100%; margin: 0 auto; }
@@ -657,26 +682,34 @@ details[open] > summary.grp-head .grp-head-left::before { transform: rotate(45de
   .bottom-nav {
     position: fixed;
     inset: auto 0 0 0;
-    background: var(--teal);
+    background: var(--navy);
     display: grid;
     grid-template-columns: repeat(5, 1fr);
-    padding: 6px 4px calc(6px + env(safe-area-inset-bottom));
-    z-index: 35;
+    padding: 6px 6px calc(8px + env(safe-area-inset-bottom));
+    box-shadow: 0 -4px 16px rgba(21, 59, 100, 0.22);
+    z-index: 45;
   }
   .bn-item {
     border: 0;
     background: transparent;
-    color: rgba(255, 255, 255, 0.85);
+    color: rgba(255, 255, 255, 0.72);
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 2px;
+    justify-content: center;
+    gap: 3px;
     font-family: inherit;
-    font-size: 10.5px;
+    font-size: 11px;
     font-weight: 800;
+    min-height: 46px;
+    border-radius: 10px;
     padding: 4px 2px;
     cursor: pointer;
+    transition: background 0.14s, color 0.14s;
   }
-  .bn-item.active { color: #FFFFFF; }
+  .bn-item.active {
+    background: var(--teal);
+    color: #FFFFFF;
+  }
   .app-footer { padding-bottom: 72px; }
 }

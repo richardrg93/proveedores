@@ -84,6 +84,38 @@
   })();
 
   let currentOp = localStorage.getItem(OP_KEY) || (state.operadores[0]?.nombre || "Richard");
+  let activeDay = todayIso();
+  const PRIV_KEY = "synaux_prov_privacy_v1";
+  let privacyOn = localStorage.getItem(PRIV_KEY) === "1";
+  const applyPrivacy = () => {
+    document.body.classList.toggle("privacy-on", privacyOn);
+    const eye = document.getElementById("ico-eye");
+    if (eye) {
+      eye.innerHTML = privacyOn
+        ? `<path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><line x1="1" y1="1" x2="23" y2="23"/>`
+        : `<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>`;
+    }
+  };
+  applyPrivacy();
+  const btnPriv = document.getElementById("btn-privacy");
+  if (btnPriv) {
+    btnPriv.addEventListener("click", () => {
+      privacyOn = !privacyOn;
+      localStorage.setItem(PRIV_KEY, privacyOn ? "1" : "0");
+      applyPrivacy();
+    });
+  }
+  const shiftIso = (iso, delta) => {
+    const [y, m, d] = iso.split("-").map(Number);
+    const dt = new Date(y, m - 1, d + delta);
+    return `${dt.getFullYear()}-${pad(dt.getMonth() + 1)}-${pad(dt.getDate())}`;
+  };
+  const syncDayBar = () => {
+    const inp = document.getElementById("hoy-day-picker");
+    const hoyBtn = document.getElementById("btn-day-today");
+    if (inp && inp.value !== activeDay) inp.value = activeDay;
+    if (hoyBtn) hoyBtn.hidden = activeDay === todayIso();
+  };
   let sbClient = null;
   let sbUser = null;
 
@@ -139,8 +171,8 @@
   };
 
   const calcCaja = () => {
-    const today = todayIso();
-    const tomorrow = tomorrowIso();
+    const today = activeDay || todayIso();
+    const tomorrow = shiftIso(today, 1);
     const prevCierre = state.cierres.filter((c) => c.fecha < today).sort((a, b) => b.fecha.localeCompare(a.fecha))[0];
     const sobranteAyer = prevCierre ? Number(prevCierre.sobrante_efvo || 0) : 0;
 
@@ -248,13 +280,15 @@
       `;
     }
 
-    // Aportes dejados hoy
+    // Aportes dejados en el día seleccionado
+    syncDayBar();
+    const isToday = c.today === todayIso();
     document.getElementById("hoy-aportes").innerHTML = c.aportesHoy.length
       ? `<div class="grp-block" style="margin-top:0;box-shadow:none">${c.aportesHoy.map((m) => `
           <div class="grp-row">
             <div class="grp-row-main">
               <div class="grp-row-title"><span>${esc(m.concepto || "Plata dejada en caja")}</span><span class="pill ok">+ Efectivo</span></div>
-              <div class="grp-row-meta">Por <strong>${esc(m.operador_nombre || "—")}</strong>${m.created_at ? ` · ${m.created_at.slice(11, 16)} hs` : ""}</div>
+              <div class="grp-row-meta">${isoToDmy(m.fecha)}${m.created_at ? ` · ${m.created_at.slice(11, 16)} hs` : ""} · Por <strong>${esc(m.operador_nombre || "—")}</strong></div>
             </div>
             <div class="grp-row-right">
               <span class="grp-row-amt money pos">+${fmtARS(m.monto)}</span>
@@ -262,7 +296,7 @@
               <button type="button" class="act-btn danger" data-del-mov="${esc(m.id)}" title="Eliminar">✕</button>
             </div>
           </div>`).join("")}</div>`
-      : `<div class="empty-state">Todavía no dejaste plata hoy. Tocá <strong>+ Dejar plata en caja</strong> para ir sumando de a poco.</div>`;
+      : `<div class="empty-state">${isToday ? "Todavía no dejaste plata hoy. Tocá <strong>+ Dejar plata en caja</strong> para ir sumando de a poco." : `No se dejó plata el ${isoToDmy(c.today)}.`}</div>`;
 
     // Hoy y vencidos
     const hoyList = state.pendientes.filter((p) => p.estado === "pendiente" && p.fecha_vto && p.fecha_vto <= c.today);
@@ -301,7 +335,7 @@
           <div class="grp-row">
             <div class="grp-row-main">
               <div class="grp-row-title"><span>${esc(p.proveedor_nombre)}</span><span class="pill warn">Pendiente</span></div>
-              <div class="grp-row-meta">Monto exacto · Cargado por ${esc(p.operador_nombre || "—")}</div>
+              <div class="grp-row-meta">Monto exacto · ${p.fecha_vto ? `Llegada/Pagar: <strong>${isoToDmy(p.fecha_vto)}</strong>` : "Sin fecha fija"}${p.created_at ? ` · Cargado ${isoToDmy(String(p.created_at).slice(0, 10))}` : ""} · Por ${esc(p.operador_nombre || "—")}</div>
             </div>
             <div class="grp-row-right">
               <span class="grp-row-amt money">${fmtARS(p.monto)}</span>
@@ -320,7 +354,7 @@
           <div class="grp-row">
             <div class="grp-row-main">
               <div class="grp-row-title"><span>${esc(m.proveedor_nombre || "Transferencia")}</span><span class="pill ok">Transferida</span></div>
-              <div class="grp-row-meta">${isoToDmy(m.fecha)} · Por ${esc(m.operador_nombre || "—")}</div>
+              <div class="grp-row-meta">Pagada el <strong>${isoToDmy(m.fecha)}</strong>${m.created_at ? ` · ${m.created_at.slice(11, 16)} hs` : ""} · Por ${esc(m.operador_nombre || "—")}</div>
             </div>
             <div class="grp-row-right"><span class="grp-row-amt money">${fmtARS(m.monto)}</span></div>
           </div>`).join("")}</div>
@@ -389,7 +423,7 @@
                   <span>${esc(m.proveedor_nombre || labels[m.tipo] || m.tipo)}</span>
                   <span class="pill ${m.tipo === "retiro" ? "ok" : m.tipo === "pago" ? "danger" : "info"}">${labels[m.tipo] || m.tipo}</span>
                 </div>
-                <div class="grp-row-meta">${esc(m.concepto || "")} · Por ${esc(m.operador_nombre || "—")}</div>
+                <div class="grp-row-meta">${isoToDmy(m.fecha)}${m.created_at ? ` · ${m.created_at.slice(11, 16)} hs` : ""}${m.concepto ? ` · ${esc(m.concepto)}` : ""} · Por ${esc(m.operador_nombre || "—")}</div>
               </div>
               <div class="grp-row-right">
                 <span class="grp-row-amt money ${m.tipo === "retiro" ? "pos" : "neg"}">${m.tipo === "retiro" ? "+" : "-"}${fmtARS(m.monto)}</span>
@@ -1140,7 +1174,21 @@
     renderAll();
   });
 
-  // Filters
+  // Filters & day bar
+  const dayPickerEl = document.getElementById("hoy-day-picker");
+  if (dayPickerEl) {
+    dayPickerEl.value = activeDay;
+    dayPickerEl.addEventListener("change", () => {
+      if (dayPickerEl.value) { activeDay = dayPickerEl.value; renderHoy(); }
+    });
+  }
+  const btnDayPrev = document.getElementById("btn-day-prev");
+  if (btnDayPrev) btnDayPrev.addEventListener("click", () => { activeDay = shiftIso(activeDay, -1); renderHoy(); });
+  const btnDayNext = document.getElementById("btn-day-next");
+  if (btnDayNext) btnDayNext.addEventListener("click", () => { activeDay = shiftIso(activeDay, 1); renderHoy(); });
+  const btnDayToday = document.getElementById("btn-day-today");
+  if (btnDayToday) btnDayToday.addEventListener("click", () => { activeDay = todayIso(); renderHoy(); });
+
   document.getElementById("prov-search").addEventListener("input", renderProveedores);
   document.getElementById("hist-search").addEventListener("input", renderHistorial);
   document.getElementById("hist-filter-tipo").addEventListener("change", renderHistorial);
