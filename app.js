@@ -201,6 +201,7 @@
       <div class="grp-row-right">
         <span class="grp-row-amt money">${fmtARS(p.monto)}</span>
         <button type="button" class="btn-pay-mini" data-resolve-pend="${esc(p.id)}">Resolver</button>
+        <button type="button" class="act-btn" data-edit-pend="${esc(p.id)}" title="Editar">✎</button>
         <button type="button" class="act-btn danger" data-del-pend="${esc(p.id)}" title="Eliminar">✕</button>
       </div>
     </div>`;
@@ -241,6 +242,7 @@
             </div>
             <div class="grp-row-right">
               <span class="grp-row-amt money pos">+${fmtARS(m.monto)}</span>
+              <button type="button" class="act-btn" data-edit-mov="${esc(m.id)}" title="Editar">✎</button>
               <button type="button" class="act-btn danger" data-del-mov="${esc(m.id)}" title="Eliminar">✕</button>
             </div>
           </div>`).join("")}</div>`
@@ -329,6 +331,7 @@
             </div>
             <div class="grp-row-right">
               <button type="button" class="btn-pay-mini" data-quick-agendar="${esc(p.id)}">+ Anotar</button>
+              <button type="button" class="act-btn" data-edit-prov="${esc(p.id)}" title="Editar">✎</button>
               <button type="button" class="act-btn danger" data-del-prov="${esc(p.id)}" title="Eliminar">✕</button>
             </div>
           </div>`;
@@ -374,6 +377,7 @@
               </div>
               <div class="grp-row-right">
                 <span class="grp-row-amt money ${m.tipo === "retiro" ? "pos" : "neg"}">${m.tipo === "retiro" ? "+" : "-"}${fmtARS(m.monto)}</span>
+                <button type="button" class="act-btn" data-edit-mov="${esc(m.id)}" title="Editar">✎</button>
                 <button type="button" class="act-btn danger" data-del-mov="${esc(m.id)}" title="Eliminar">✕</button>
               </div>
             </div>`).join("")}</div>
@@ -399,7 +403,10 @@
     document.getElementById("ops-list").innerHTML = `<div class="grp-block" style="box-shadow:none">${state.operadores.map((o) => `
       <div class="grp-row">
         <div class="grp-row-main"><div class="grp-row-title"><span>${esc(o.nombre)}</span>${o.nombre === currentOp ? `<span class="pill ok">Activo</span>` : ""}<span class="pill neutral">PIN 4 dígitos</span></div></div>
-        <div class="grp-row-right">${state.operadores.length > 1 ? `<button type="button" class="act-btn danger" data-del-op="${esc(o.id)}" title="Eliminar">✕</button>` : ""}</div>
+        <div class="grp-row-right">
+          <button type="button" class="act-btn" data-edit-op="${esc(o.id)}" title="Editar">✎</button>
+          ${state.operadores.length > 1 ? `<button type="button" class="act-btn danger" data-del-op="${esc(o.id)}" title="Eliminar">✕</button>` : ""}
+        </div>
       </div>`).join("")}</div>`;
   };
 
@@ -437,8 +444,27 @@
     document.getElementById("sidebar-scrim").classList.remove("open");
   };
 
-  // Modals & Actions
+  // Modals & ABM Actions
   let activePendId = null;
+  let editingMovId = null;
+  let editingPendId = null;
+  let editingProvId = null;
+  let editingOpId = null;
+  let confirmCallback = null;
+
+  const openConfirm = (title, msg, onYes) => {
+    document.getElementById("confirm-title").textContent = title;
+    document.getElementById("confirm-msg").textContent = msg;
+    confirmCallback = onYes;
+    document.getElementById("modal-confirm").hidden = false;
+  };
+  document.getElementById("confirm-ok").addEventListener("click", async () => {
+    const fn = confirmCallback;
+    confirmCallback = null;
+    document.getElementById("modal-confirm").hidden = true;
+    if (fn) await fn();
+  });
+
   const openResolver = (pendId) => {
     const p = state.pendientes.find((x) => x.id === pendId);
     if (!p) return;
@@ -511,36 +537,120 @@
       return;
     }
 
+    const editPend = e.target.closest("[data-edit-pend]");
+    if (editPend) {
+      const p = state.pendientes.find((x) => x.id === editPend.dataset.editPend);
+      if (!p) return;
+      editingPendId = p.id;
+      document.getElementById("pend-title").textContent = "Editar pendiente";
+      document.getElementById("pd-prov").value = p.proveedor_id || "";
+      document.getElementById("pd-monto").value = Number(p.monto || 0).toFixed(2);
+      if (!p.fecha_vto) {
+        document.getElementById("pd-cuando").value = "indefinido";
+        document.getElementById("pd-fecha-wrap").hidden = true;
+      } else if (p.fecha_vto === todayIso()) {
+        document.getElementById("pd-cuando").value = "hoy";
+        document.getElementById("pd-fecha-wrap").hidden = true;
+      } else if (p.fecha_vto === tomorrowIso()) {
+        document.getElementById("pd-cuando").value = "manana";
+        document.getElementById("pd-fecha-wrap").hidden = true;
+      } else {
+        document.getElementById("pd-cuando").value = "fecha";
+        document.getElementById("pd-vto").value = p.fecha_vto;
+        document.getElementById("pd-fecha-wrap").hidden = false;
+      }
+      document.getElementById("modal-pend").hidden = false;
+      return;
+    }
+
+    const editMov = e.target.closest("[data-edit-mov]");
+    if (editMov) {
+      const m = state.movimientos.find((x) => x.id === editMov.dataset.editMov);
+      if (!m) return;
+      editingMovId = m.id;
+      document.getElementById("dejar-title").textContent = "Editar movimiento";
+      document.getElementById("dej-monto").value = Number(m.monto || 0).toFixed(2);
+      document.getElementById("dej-nota").value = m.concepto || "";
+      document.getElementById("modal-dejar").hidden = false;
+      setTimeout(() => document.getElementById("dej-monto").focus(), 40);
+      return;
+    }
+
+    const editProv = e.target.closest("[data-edit-prov]");
+    if (editProv) {
+      const p = state.proveedores.find((x) => x.id === editProv.dataset.editProv);
+      if (!p) return;
+      editingProvId = p.id;
+      document.getElementById("prov-title").textContent = "Editar proveedor";
+      document.getElementById("p-nombre").value = p.nombre || "";
+      document.getElementById("p-rubro").value = p.rubro || "";
+      document.getElementById("modal-prov").hidden = false;
+      setTimeout(() => document.getElementById("p-nombre").focus(), 40);
+      return;
+    }
+
+    const editOp = e.target.closest("[data-edit-op]");
+    if (editOp) {
+      const o = state.operadores.find((x) => x.id === editOp.dataset.editOp);
+      if (!o) return;
+      editingOpId = o.id;
+      document.getElementById("op-title").textContent = "Editar operador";
+      document.getElementById("op-nombre").value = o.nombre || "";
+      document.getElementById("op-pin").value = "";
+      document.getElementById("op-pin").placeholder = "Dejar vacío para mantener PIN";
+      document.getElementById("modal-op").hidden = false;
+      return;
+    }
+
     const delPend = e.target.closest("[data-del-pend]");
     if (delPend) {
       const id = delPend.dataset.delPend;
-      state.pendientes = state.pendientes.filter((x) => x.id !== id);
-      if (sbClient && sbUser) sbClient.from("pendientes_pago").delete().eq("id", id);
-      saveLocal(); renderAll(); toast("Eliminado"); return;
+      const p = state.pendientes.find((x) => x.id === id);
+      if (!p) return;
+      openConfirm("Eliminar pendiente", `¿Querés eliminar "${p.proveedor_nombre}" (${fmtARS(p.monto)})?`, () => {
+        state.pendientes = state.pendientes.filter((x) => x.id !== id);
+        if (sbClient && sbUser) sbClient.from("pendientes_pago").delete().eq("id", id);
+        saveLocal(); renderAll(); toast("Pendiente eliminado");
+      });
+      return;
     }
 
     const delMov = e.target.closest("[data-del-mov]");
     if (delMov) {
       const id = delMov.dataset.delMov;
-      state.movimientos = state.movimientos.filter((x) => x.id !== id);
-      if (sbClient && sbUser) sbClient.from("movimientos_caja").delete().eq("id", id);
-      saveLocal(); renderAll(); toast("Eliminado"); return;
+      const m = state.movimientos.find((x) => x.id === id);
+      if (!m) return;
+      openConfirm("Eliminar movimiento", `¿Querés eliminar "${m.proveedor_nombre || m.concepto || "Movimiento"}" (${fmtARS(m.monto)})?`, () => {
+        state.movimientos = state.movimientos.filter((x) => x.id !== id);
+        if (sbClient && sbUser) sbClient.from("movimientos_caja").delete().eq("id", id);
+        saveLocal(); renderAll(); toast("Movimiento eliminado");
+      });
+      return;
     }
 
     const delProv = e.target.closest("[data-del-prov]");
     if (delProv) {
       const id = delProv.dataset.delProv;
-      state.proveedores = state.proveedores.filter((x) => x.id !== id);
-      if (sbClient && sbUser) sbClient.from("proveedores").delete().eq("id", id);
-      saveLocal(); renderAll(); toast("Proveedor eliminado"); return;
+      const p = state.proveedores.find((x) => x.id === id);
+      if (!p) return;
+      openConfirm("Eliminar proveedor", `¿Querés eliminar a "${p.nombre}"?`, () => {
+        state.proveedores = state.proveedores.filter((x) => x.id !== id);
+        if (sbClient && sbUser) sbClient.from("proveedores").delete().eq("id", id);
+        saveLocal(); renderAll(); toast("Proveedor eliminado");
+      });
+      return;
     }
 
     const delOp = e.target.closest("[data-del-op]");
     if (delOp) {
       const id = delOp.dataset.delOp;
-      state.operadores = state.operadores.filter((x) => x.id !== id);
-      if (sbClient && sbUser) sbClient.from("operadores").delete().eq("id", id);
-      saveLocal(); renderAll(); toast("Operador eliminado");
+      const o = state.operadores.find((x) => x.id === id);
+      if (!o) return;
+      openConfirm("Eliminar operador", `¿Querés eliminar al operador "${o.nombre}"?`, () => {
+        state.operadores = state.operadores.filter((x) => x.id !== id);
+        if (sbClient && sbUser) sbClient.from("operadores").delete().eq("id", id);
+        saveLocal(); renderAll(); toast("Operador eliminado");
+      });
     }
   });
 
@@ -554,8 +664,10 @@
     document.getElementById("sidebar-scrim").classList.remove("open");
   });
 
-  // Quick button: Dejar plata en caja
+  // Quick button: Dejar plata en caja (Alta / Modificación)
   document.getElementById("btn-dejar-plata").addEventListener("click", () => {
+    editingMovId = null;
+    document.getElementById("dejar-title").textContent = "Dejar plata para pagar";
     document.getElementById("form-dejar").reset();
     document.getElementById("modal-dejar").hidden = false;
     setTimeout(() => document.getElementById("dej-monto").focus(), 40);
@@ -565,34 +677,47 @@
     const monto = parseFloat(document.getElementById("dej-monto").value);
     if (!monto || monto <= 0) { toast("Ingresá un monto mayor a 0."); return; }
     const concepto = document.getElementById("dej-nota").value.trim() || "Plata dejada en caja";
-    const entry = {
-      id: `m${Date.now()}`,
-      fecha: todayIso(),
-      tipo: "retiro",
-      medio: "efectivo",
-      monto,
-      proveedor_nombre: "",
-      concepto,
-      operador_nombre: currentOp,
-      created_at: new Date().toISOString(),
-    };
-    if (sbClient && sbUser) {
-      const { data } = await sbClient.from("movimientos_caja").insert({
-        user_id: sbUser.id, fecha: entry.fecha, tipo: "retiro", medio: "efectivo",
-        monto, concepto, operador_nombre: currentOp,
-      }).select().single();
-      if (data) entry.id = data.id;
+    if (editingMovId) {
+      const m = state.movimientos.find((x) => x.id === editingMovId);
+      if (m) {
+        m.monto = monto;
+        m.concepto = concepto;
+        if (sbClient && sbUser) await sbClient.from("movimientos_caja").update({ monto, concepto }).eq("id", m.id);
+      }
+      editingMovId = null;
+      toast(`Movimiento actualizado (${fmtARS(monto)})`);
+    } else {
+      const entry = {
+        id: `m${Date.now()}`,
+        fecha: todayIso(),
+        tipo: "retiro",
+        medio: "efectivo",
+        monto,
+        proveedor_nombre: "",
+        concepto,
+        operador_nombre: currentOp,
+        created_at: new Date().toISOString(),
+      };
+      if (sbClient && sbUser) {
+        const { data } = await sbClient.from("movimientos_caja").insert({
+          user_id: sbUser.id, fecha: entry.fecha, tipo: "retiro", medio: "efectivo",
+          monto, concepto, operador_nombre: currentOp,
+        }).select().single();
+        if (data) entry.id = data.id;
+      }
+      state.movimientos.push(entry);
+      toast(`Sumado a caja: +${fmtARS(monto)}`);
     }
-    state.movimientos.push(entry);
     saveLocal();
     document.getElementById("modal-dejar").hidden = true;
     renderAll();
-    toast(`Sumado a caja: +${fmtARS(monto)}`);
   });
 
-  // Quick button: Anotar proveedor
+  // Quick button: Anotar proveedor (Alta / Modificación)
   document.getElementById("btn-agendar-prov").addEventListener("click", () => {
     if (!state.proveedores.length) { toast("Primero agregá un proveedor."); goView("proveedores"); return; }
+    editingPendId = null;
+    document.getElementById("pend-title").textContent = "Anotar proveedor";
     document.getElementById("form-pend").reset();
     document.getElementById("pd-cuando").value = "manana";
     document.getElementById("pd-fecha-wrap").hidden = true;
@@ -609,29 +734,47 @@
     const cuando = document.getElementById("pd-cuando").value;
     if (!prov || !monto || monto <= 0) { toast("Elegí proveedor e ingresá un monto."); return; }
     const fecha_vto = cuando === "hoy" ? todayIso() : cuando === "manana" ? tomorrowIso() : cuando === "fecha" ? (document.getElementById("pd-vto").value || null) : null;
-    const entry = {
-      id: `pd${Date.now()}`,
-      proveedor_id: provId,
-      proveedor_nombre: prov.nombre,
-      concepto: prov.rubro || "Pedido",
-      monto,
-      fecha_vto: fecha_vto || "",
-      estado: "pendiente",
-      pagado_medio: null,
-      operador_nombre: currentOp,
-    };
-    if (sbClient && sbUser) {
-      const { data } = await sbClient.from("pendientes_pago").insert({
-        user_id: sbUser.id, proveedor_id: provId, proveedor_nombre: prov.nombre,
-        concepto: entry.concepto, monto, fecha_vto, estado: "pendiente", operador_nombre: currentOp,
-      }).select().single();
-      if (data) entry.id = data.id;
+    if (editingPendId) {
+      const p = state.pendientes.find((x) => x.id === editingPendId);
+      if (p) {
+        p.proveedor_id = provId;
+        p.proveedor_nombre = prov.nombre;
+        p.concepto = prov.rubro || "Pedido";
+        p.monto = monto;
+        p.fecha_vto = fecha_vto || "";
+        if (sbClient && sbUser) {
+          await sbClient.from("pendientes_pago").update({
+            proveedor_id: provId, proveedor_nombre: prov.nombre, concepto: p.concepto, monto, fecha_vto,
+          }).eq("id", p.id);
+        }
+      }
+      editingPendId = null;
+      toast(`Actualizado: ${prov.nombre} (${fmtARS(monto)})`);
+    } else {
+      const entry = {
+        id: `pd${Date.now()}`,
+        proveedor_id: provId,
+        proveedor_nombre: prov.nombre,
+        concepto: prov.rubro || "Pedido",
+        monto,
+        fecha_vto: fecha_vto || "",
+        estado: "pendiente",
+        pagado_medio: null,
+        operador_nombre: currentOp,
+      };
+      if (sbClient && sbUser) {
+        const { data } = await sbClient.from("pendientes_pago").insert({
+          user_id: sbUser.id, proveedor_id: provId, proveedor_nombre: prov.nombre,
+          concepto: entry.concepto, monto, fecha_vto, estado: "pendiente", operador_nombre: currentOp,
+        }).select().single();
+        if (data) entry.id = data.id;
+      }
+      state.pendientes.unshift(entry);
+      toast(`Anotado: ${prov.nombre} (${fmtARS(monto)})`);
     }
-    state.pendientes.unshift(entry);
     saveLocal();
     document.getElementById("modal-pend").hidden = true;
     renderAll();
-    toast(`Anotado: ${prov.nombre} (${fmtARS(monto)})`);
   });
 
   // Resolver llegada proveedor
@@ -686,8 +829,10 @@
     renderAll();
   });
 
-  // New proveedor (Nombre + Rubro only!)
+  // Proveedor ABM (Nombre + Rubro)
   document.getElementById("btn-new-prov").addEventListener("click", () => {
+    editingProvId = null;
+    document.getElementById("prov-title").textContent = "Nuevo proveedor";
     document.getElementById("form-prov").reset();
     document.getElementById("modal-prov").hidden = false;
     setTimeout(() => document.getElementById("p-nombre").focus(), 40);
@@ -697,16 +842,27 @@
     const nombre = document.getElementById("p-nombre").value.trim();
     const rubro = document.getElementById("p-rubro").value.trim();
     if (!nombre) { toast("Ingresá el nombre."); return; }
-    const entry = { id: `p${Date.now()}`, nombre, rubro };
-    if (sbClient && sbUser) {
-      const { data } = await sbClient.from("proveedores").insert({ user_id: sbUser.id, nombre, rubro }).select().single();
-      if (data) entry.id = data.id;
+    if (editingProvId) {
+      const p = state.proveedores.find((x) => x.id === editingProvId);
+      if (p) {
+        p.nombre = nombre;
+        p.rubro = rubro;
+        if (sbClient && sbUser) await sbClient.from("proveedores").update({ nombre, rubro }).eq("id", p.id);
+      }
+      editingProvId = null;
+      toast(`Proveedor actualizado: ${nombre}`);
+    } else {
+      const entry = { id: `p${Date.now()}`, nombre, rubro };
+      if (sbClient && sbUser) {
+        const { data } = await sbClient.from("proveedores").insert({ user_id: sbUser.id, nombre, rubro }).select().single();
+        if (data) entry.id = data.id;
+      }
+      state.proveedores.push(entry);
+      toast(`Proveedor agregado: ${nombre}`);
     }
-    state.proveedores.push(entry);
     saveLocal();
     document.getElementById("modal-prov").hidden = true;
     renderAll();
-    toast(`Proveedor agregado: ${nombre}`);
   });
 
   // Cerrar día (guarda sobrante en efectivo)
@@ -767,8 +923,11 @@
     toast(`Operando como ${currentOp}`);
   });
 
-  // New operator
+  // Operador ABM (Alta / Modificación)
   document.getElementById("btn-new-op").addEventListener("click", () => {
+    editingOpId = null;
+    document.getElementById("op-title").textContent = "Agregar operador";
+    document.getElementById("op-pin").placeholder = "Ej: 1234";
     document.getElementById("form-op").reset();
     document.getElementById("modal-op").hidden = false;
   });
@@ -776,17 +935,32 @@
     e.preventDefault();
     const nombre = document.getElementById("op-nombre").value.trim();
     const pin = document.getElementById("op-pin").value.trim();
-    if (!nombre || !/^\d{4}$/.test(pin)) { toast("Nombre y PIN de 4 dígitos."); return; }
-    const entry = { id: `op${Date.now()}`, nombre, pin_hash: simpleHash(pin), rol: "operador" };
-    if (sbClient && sbUser) {
-      const { data } = await sbClient.from("operadores").insert({ user_id: sbUser.id, nombre, pin_hash: entry.pin_hash, rol: "operador" }).select().single();
-      if (data) entry.id = data.id;
+    if (!nombre) { toast("Ingresá el nombre."); return; }
+    if (editingOpId) {
+      const o = state.operadores.find((x) => x.id === editingOpId);
+      if (!o) return;
+      if (pin && !/^\d{4}$/.test(pin)) { toast("El PIN debe tener exactamente 4 dígitos."); return; }
+      const oldName = o.nombre;
+      o.nombre = nombre;
+      const patch = { nombre };
+      if (pin) { o.pin_hash = simpleHash(pin); patch.pin_hash = o.pin_hash; }
+      if (currentOp === oldName) currentOp = nombre;
+      if (sbClient && sbUser) await sbClient.from("operadores").update(patch).eq("id", o.id);
+      editingOpId = null;
+      toast(`Operador actualizado: ${nombre}`);
+    } else {
+      if (!/^\d{4}$/.test(pin)) { toast("Nombre y PIN de 4 dígitos."); return; }
+      const entry = { id: `op${Date.now()}`, nombre, pin_hash: simpleHash(pin), rol: "operador" };
+      if (sbClient && sbUser) {
+        const { data } = await sbClient.from("operadores").insert({ user_id: sbUser.id, nombre, pin_hash: entry.pin_hash, rol: "operador" }).select().single();
+        if (data) entry.id = data.id;
+      }
+      state.operadores.push(entry);
+      toast(`Operador agregado: ${nombre}`);
     }
-    state.operadores.push(entry);
     saveLocal();
     document.getElementById("modal-op").hidden = true;
     renderAll();
-    toast(`Operador agregado: ${nombre}`);
   });
 
   // Filters

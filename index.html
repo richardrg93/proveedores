@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=2" />
+  <link rel="stylesheet" href="styles.css?v=3" />
 </head>
 <body>
   <div class="sidebar-scrim" id="sidebar-scrim"></div>
@@ -211,7 +211,7 @@
 
       <footer class="app-footer">
         <span><strong>Synaux Proveedores</strong> · Caja y pagos diarios</span>
-        <span>v2 · Efectivo y Transferencias</span>
+        <span>v3 · Efectivo y Transferencias</span>
       </footer>
     </div>
   </div>
@@ -229,7 +229,7 @@
   <div class="modal-backdrop modal-center" id="modal-dejar" hidden>
     <div class="modal" style="max-width:390px">
       <div class="modal-head">
-        <h3>Dejar plata para pagar</h3>
+        <h3 id="dejar-title">Dejar plata para pagar</h3>
         <button class="btn-icon" data-close="modal-dejar">✕</button>
       </div>
       <form id="form-dejar" class="form-grid" novalidate>
@@ -253,7 +253,7 @@
   <div class="modal-backdrop modal-center" id="modal-pend" hidden>
     <div class="modal" style="max-width:420px">
       <div class="modal-head">
-        <h3>Anotar proveedor</h3>
+        <h3 id="pend-title">Anotar proveedor</h3>
         <button class="btn-icon" data-close="modal-pend">✕</button>
       </div>
       <form id="form-pend" class="form-grid" novalidate>
@@ -325,7 +325,7 @@
   <div class="modal-backdrop modal-center" id="modal-prov" hidden>
     <div class="modal" style="max-width:380px">
       <div class="modal-head">
-        <h3>Nuevo proveedor</h3>
+        <h3 id="prov-title">Nuevo proveedor</h3>
         <button class="btn-icon" data-close="modal-prov">✕</button>
       </div>
       <form id="form-prov" class="form-grid" novalidate>
@@ -370,7 +370,7 @@
   <div class="modal-backdrop modal-center" id="modal-op" hidden>
     <div class="modal" style="max-width:380px">
       <div class="modal-head">
-        <h3>Agregar operador</h3>
+        <h3 id="op-title">Agregar operador</h3>
         <button class="btn-icon" data-close="modal-op">✕</button>
       </div>
       <form id="form-op" class="form-grid" novalidate>
@@ -416,11 +416,26 @@
     </div>
   </div>
 
+  <!-- MODAL: Confirmación antes de eliminar -->
+  <div class="modal-backdrop modal-center" id="modal-confirm" hidden>
+    <div class="modal" style="max-width:380px">
+      <div class="modal-head">
+        <h3 id="confirm-title">Confirmar eliminación</h3>
+        <button class="btn-icon" data-close="modal-confirm">✕</button>
+      </div>
+      <p id="confirm-msg" style="margin:0;font-size:13.5px;color:var(--muted)"></p>
+      <div class="modal-actions full">
+        <button type="button" class="btn" data-close="modal-confirm">Cancelar</button>
+        <button type="button" class="btn btn-danger" id="confirm-ok">Eliminar</button>
+      </div>
+    </div>
+  </div>
+
   <div class="toast-container" id="toast-container"></div>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.8/dist/umd/supabase.min.js"></script>
-  <script src="supabase-config.js?v=2"></script>
-  <script src="datepicker.js?v=2"></script>
-  <script src="app.js?v=2"></script>
+  <script src="supabase-config.js?v=3"></script>
+  <script src="datepicker.js?v=3"></script>
+  <script src="app.js?v=3"></script>
 </body>
 </html>
